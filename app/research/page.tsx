@@ -157,30 +157,30 @@ export default function ResearchPage() {
       {requestError && <p className="research-error" role="alert">{requestError} {t.form.preserve}</p>}
     </form>
 
-    <form className="research-payment-form" onSubmit={(event) => event.preventDefault()}>
+    <section className="research-payment-form" id="pricing" aria-labelledby="research-pricing-title">
       <header>
         <span className="research-kicker">ACCESS PLANS</span>
-        <h2>{pricing.status}</h2>
-        <p>{pricing.preRegistration} · {pricing.digital}</p>
+        <h2 id="research-pricing-title">{pricing.title}</h2>
+        <p>{pricing.status} · {pricing.digital}</p>
       </header>
-      <fieldset>
-        <legend className="sr-only">{pricing.paypalCta}</legend>
-        <label className="research-plan-option">
-          <input type="radio" name="research-plan" value="six-month" />
+      <div className="research-plan-grid">
+        <article className="research-plan-option">
           <span><strong>{pricing.sixMonth.name}</strong><small>{pricing.sixMonth.billing}</small></span>
           <b>{pricing.sixMonth.price}</b>
-        </label>
-        <label className="research-plan-option research-plan-pro">
-          <input type="radio" name="research-plan" value="pro" defaultChecked />
+          <a className="research-paypal" href="https://www.paypal.com/ncp/payment/6C9AFV8LYB5WN" target="_blank" rel="noopener noreferrer" aria-label={`${pricing.sixMonth.name} · ${pricing.sixMonth.price} · ${pricing.paypalCta}`}>{pricing.paypalCta} <span aria-hidden="true">↗</span></a>
+        </article>
+        <article className="research-plan-option research-plan-pro">
           <span><strong>{pricing.pro.name}</strong><small>{pricing.pro.billing}</small></span>
           <b>{pricing.pro.price}</b>
-        </label>
-      </fieldset>
-      <div className="research-payment-footer">
-        <p>{pricing.accessCode}</p>
-        <button type="submit" disabled>{pricing.paypalCta}</button>
+          <a className="research-paypal" href="https://www.paypal.com/ncp/payment/3Q8Q8YPXYLR3W" target="_blank" rel="noopener noreferrer" aria-label={`${pricing.pro.name} · ${pricing.pro.price} · ${pricing.paypalCta}`}>{pricing.paypalCta} <span aria-hidden="true">↗</span></a>
+        </article>
       </div>
-    </form>
+      <div className="research-payment-guide">
+        <h3>{pricing.process}</h3>
+        <ol><li>{pricing.checkout}</li><li>{pricing.accessCode}</li><li>{pricing.activation}</li></ol>
+      </div>
+      <div className="research-payment-footer"><p>{pricing.card}</p></div>
+    </section>
 
     {reportInputs && <div className="research-report" aria-live="polite">
       <header><span className="research-kicker">{t.report.kicker}</span><h2>{product}</h2><p>{t.report.query}: <strong>{query}</strong> · {t.report.retrieved}: {retrievedAt}</p></header>

@@ -113,9 +113,15 @@ test("serves research, hashcat, and the NAVER research API route", async () => {
   }), env, ctx);
   assert.equal(research.status, 200);
   const researchHtml = await research.text();
-  assert.match(researchHtml, /제품 시장 가설 연구/);
+  assert.match(researchHtml, /Research \(대한민국시장조사용\)/);
+  assert.doesNotMatch(researchHtml, /상품 Research \(대한민국시장조사용\)/);
   assert.match(researchHtml, /사진은 이 브라우저에서만 미리보기/);
   assert.match(researchHtml, /검색어 트렌드와 쇼핑 인사이트 근거/);
+  assert.match(researchHtml, /English/);
+  assert.match(researchHtml, /日本語/);
+  assert.match(researchHtml, /简体中文/);
+  assert.match(researchHtml, /cnc-logo-transparent\.png/);
+  assert.match(researchHtml, /select[^>]+aria-label="언어 선택"/);
   assert.doesNotMatch(researchHtml, /사진 자동 분석 완료/);
 
   const hashcat = await worker.fetch(new Request("http://localhost/hashcat", {
@@ -127,6 +133,13 @@ test("serves research, hashcat, and the NAVER research API route", async () => {
   assert.match(hashcatHtml, /웹 서버에서 Hashcat을 실행하지 않습니다/);
   assert.match(hashcatHtml, /명령어 생성기/);
   assert.match(hashcatHtml, /potfile에 평문 비밀번호/);
+  assert.match(hashcatHtml, /English/);
+  assert.match(hashcatHtml, /日本語/);
+  assert.match(hashcatHtml, /简体中文/);
+  assert.match(hashcatHtml, /cnc-logo-transparent\.png/);
+  assert.match(hashcatHtml, /select[^>]+aria-label="Language"/);
+
+  await access(new URL("../dist/client/research-nebula.png", import.meta.url));
 
   const api = await worker.fetch(new Request("http://localhost/api/research/naver-search"), env, ctx);
   assert.equal(api.status, 405);
