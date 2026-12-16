@@ -1,0 +1,5 @@
+/release/
+/release.zip
+/tests/
+/actual.sha
+__pycache__/

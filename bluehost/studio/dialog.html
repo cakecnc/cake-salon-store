@@ -1,0 +1,13 @@
+<dialog id="cakeDlg" aria-labelledby="cakeHeading">
+<form id="cakeSend"><div class="cakeRow"><img id="cakeView" alt="제작 요청 미리보기"><div><h2 id="cakeHeading">케익살롱 제작 요청</h2><p>%%EMAIL%%</p><p id="cakeSpec"></p></div></div>
+<div id="cakeFields" style="display:grid;gap:10px">
+<label>접수 구분<select name="kind"><option value="consult">주문 전 상담</option><option value="order">주문 후 제작 요청</option></select></label>
+<div class="cakeRow"><label>수령인명<input name="recipient" maxlength="32" required autocomplete="off"></label><label>주문번호<input name="orderNo" maxlength="48" placeholder="주문 후 필수"></label></div>
+<div class="cakeRow"><label>A4 수량 (장)<input name="qty" type="number" min="1" max="9999" required value="1"></label><label>희망일 (선택)<input type="date" name="day"></label></div>
+<label>요청사항 (선택)<textarea maxlength="500" name="memo" rows="2" placeholder="원하는 변경 사항을 적어 주세요."></textarea></label>
+<p>접수만 진행되며 주문·결제·인쇄는 별도입니다. 화면에 쓰지 않은 사진도 편집본에 포함됩니다. 필요 없는 사진은 먼저 지워 주세요.</p>
+<label id="cakeAck"><input required type="checkbox" name="consent"> 상담·제작을 위해 계정 이메일, 수령인명, 주문 정보, 요청사항, 원본 사진과 편집·출력 파일을 케익살롱에 전송하고 보관하는 데 동의합니다. 완료 후 30일, 미완료 시 접수 후 최대 90일 보관합니다. 동의하지 않아도 내 기기에 저장할 수 있습니다.</label></div>
+<p role="status" id="cakeResult"></p>
+<a id="cakeTalk" hidden href="https://talk.naver.com/ct/wcb39e#nafullscreen" target="_blank" rel="noopener noreferrer">네이버 톡톡 상담하기</a>
+<div class="cakeRow"><button class="secondary-button" type="button" id="cakeClose">닫기</button><button class="primary-button" id="cakeGo">디자인 전송</button></div>
+</form></dialog>

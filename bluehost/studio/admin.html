@@ -1,0 +1,127 @@
+<style>
+#cakeInbox{margin:18px 0;border:1px solid #dabdc8;border-radius:16px;background:#fffafb;padding:16px;color:#522037}
+#cakeInbox summary{font-weight:800;font-size:18px;cursor:pointer}
+#cakeInbox .tools,#cakeInbox article{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+#cakeInbox article{border-top:1px solid #ead8df;padding:12px 0}#cakeInbox article>div{flex:1;min-width:min(280px,100%);overflow-wrap:anywhere}
+#cakeInbox button,#cakeInbox select,#cakeInbox a{font:inherit;font-size:13px;border-radius:8px;border:1px solid #c99bad;background:white;padding:9px;color:#652039;cursor:pointer;min-height:36px}
+#cakeInbox #folderCake{background:#652039;color:white}#cakeInbox p{font-size:13px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#cakeInbox img{max-width:130px;border:1px solid #e1d4d7}#cakeInbox #queueMsg{font-weight:700}
+</style>
+<details id="cakeInbox"><summary>제작 접수함 <span id="cakeCount"></span></summary>
+<p>고객 편집본과 출력 파일을 확인하세요. 주문 확인과 제작 상태 변경은 직접 처리합니다.</p>
+<div class="tools"><button id="folderCake">사무실 수신 폴더 연결</button><button id="refreshCake">새로고침</button><button id="pauseCake" hidden>자동 수신 중지</button><a href="/designer" target="_blank" rel="noopener">Free 편집기</a><a href="/designer/pro-workspace/" target="_blank" rel="noopener">Pro 열기</a></div>
+<p>사무실 PC에서 다운로드 폴더 안에 CakeSalon 폴더를 만들고 선택하세요. 이 페이지가 열려 있고 로그인 및 폴더 권한이 유지되는 동안 미수신 건을 자동 저장합니다. Pro용 JSON은 호환되는 지그에만 제공됩니다. 130mm 단독 원형은 Pro의 상단 여백 18mm에 맞춰 위치가 바뀝니다. 재단 시 원본을 확인하세요. 원본은 Free에서 열 수 있습니다.</p>
+<p id="queueMsg" role="status"></p><div id="cakeRows"></div></details>
+<script nonce="<?=esc($nonce)?>">
+(()=>{
+'use strict';
+const C=id=>document.getElementById(id),msg=t=>C('queueMsg').textContent=t;
+const secret=<?=json_encode($csrf)?>;
+const statusMap={new:'신규 접수',revision:'수정 요청',confirmed:'주문 확인',making:'제작 중',done:'제작 완료'};
+let folder=null,busy=false,timer=null,last=null,sound=null;
+async function hash(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')}
+async function api(action,data={}){
+ const r=await fetch('/studio-event',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-CSRF':secret,'X-Cake-Action':action},body:JSON.stringify(data)});
+ if(!r.ok)throw Error(r.status===403||r.status===401?'관리자 로그인을 다시 확인하세요.':'접수함 요청을 확인하지 못했습니다. 새로고침해 주세요.');
+ if(action==='get'){const v=await r.blob();if(await hash(v)!==r.headers.get('X-Cake-Hash'))throw Error('전송 파일 검증 실패');return JSON.parse(await v.text())}
+ return r.json()
+}
+function png(s){
+ if(typeof s!=='string'||!s.startsWith('data:image/png;base64,'))throw Error('PNG 형식 오류');
+ const b=atob(s.slice(22)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/png'})
+}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const proJigs=__JIGS__;
+function proCopy(p){
+ const s=p.s;
+ const id=s.template==='strip'?'vertical-60x275-3':s.template==='mix'?'circle-130-strip-mix':s.template==='circle'&&s.circleLayoutMode==='standard'?'round-'+s.circleDiameterMm+'-a4':null;
+ const one=s.template==='circle'&&s.circleDiameterMm===130&&s.circleLayoutMode==='custom'&&!s.circlePresetId;
+ const j=one?{bleed:0,cells:[{x:s.orientation==='portrait'?40:83.5,y:18,width:130,height:130,shape:'circle',radius:0}]}:proJigs.getFixedJig(id);
+ if(!j||p.background!=='off'||s.layers.reduce((n,l)=>n+l.data.length,0)>22*1024*1024)return;
+ const images=s.layers.map(l=>({data:l.data,name:l.imageName.slice(0,160)})),slots=j.cells.map((_,i)=>{let k=s.layers.findIndex(l=>l.id===s.circleAssignments[i]);return k<0?i%images.length:k});
+ const transforms=j.cells.map((c,i)=>{
+  const l=s.layers[slots[i]],extra=2*(j.bleed??3);
+  return {fit:l.fitMode==='fit'?'contain':'cover',imageRotation:(l.rotation+360)%360,imageScaleX:l.zoom*100,imageScaleY:l.zoom*100,imageLock:true,imageOffsetX:l.offsetXmm*100/(c.width+extra),imageOffsetY:l.offsetYmm*100/(c.height+extra)}
+ });
+ if(transforms.some(t=>t.imageRotation%90||t.imageScaleX<10||t.imageScaleX>300||Math.abs(t.imageOffsetX)>100||Math.abs(t.imageOffsetY)>100))return;
+ return {format:'cake-salon-pro',version:6,options:one?{paper:'A4',orientation:s.orientation,style:'circle',width:130,height:130,radius:0,count:1,gap:0}:proJigs.fixedJigOptions(id),cells:j.cells.map(c=>({...c,rotation:0})),design:{...transforms[0],background:'#ffffff',text:'',textColor:'#000000',textSize:6,textY:50},imageData:null,images,imageSlots:slots,imageTransforms:transforms,production:{batchNames:[],showSafeArea:true,safeInset:2},workspace:{recipient:p.recipient||'',fill:'off'}}
+}
+async function sheet(row){
+ const m=row.meta,c=document.createElement('canvas');c.width=1240;c.height=1754;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#612039';g.font='bold 48px sans-serif';g.fillText('케익살롱   /   제작 요청서',80,122);
+ const lines=[row.id+'     '+row.date,m.kind==='order'?'주문 후 요청 · 결제 확인 필요':'주문 전 상담','수령인   '+m.recipient,'주문번호   '+(m.orderNo||'미입력'),'규격   '+m.spec,'수량   '+m.qty+'장     희망일   '+(m.day||'미정'),'요청사항',m.memo||'없음'];
+ g.font='30px sans-serif';g.fillStyle='#351523';let y=205;
+ for(const line of lines){let a='';for(const ch of line.replace(/\s+/g,' ')){if(g.measureText(a+ch).width>1070){g.fillText(a,80,y);y+=41;a=''}a+=ch}g.fillText(a,80,y);y+=60}
+ const pic=atob(c.toDataURL('image/jpeg',.93).split(',')[1]),obj=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>','<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+pic.length+'>>\nstream\n'+pic+'\nendstream'];
+ const op='q 595 0 0 842 0 0 cm /I Do Q\n';obj.push('<</Length '+op.length+'>>\nstream\n'+op+'endstream');
+ let pdf='%PDF-1.4\n',idx='xref\n0 6\n0000000000 65535 f \n';obj.forEach((v,i)=>{idx+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+v+'\nendobj\n'});
+ pdf+=idx+'trailer\n<</Root 1 0 R/Size 6>>\nstartxref\n'+pdf.length+'\n%%EOF';return new Blob([Uint8Array.from(pdf,s=>s.charCodeAt(0))],{type:'application/pdf'})
+}
+async function files(row,v){
+ const name=(row.meta.recipient.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,32)||'고객')+'_'+row.id;
+ const entries={'편집원본.cake':new Blob([JSON.stringify(v.project)]),'미리보기.png':png(v.project.preview),'출력용.png':png(v.png),'제작요청서.pdf':await sheet(row)};
+ const pro=proCopy(v.project);if(pro)entries['Pro.json']=new Blob([JSON.stringify(pro)]);
+ return Object.entries(entries).map(([k,blob])=>[name+'_'+k,blob])
+}
+async function put(dir,name,blob){
+ const check=await hash(blob);
+ let h;try{h=await dir.getFileHandle(name)}catch(e){if(e.name!=='NotFoundError')throw e}
+ if(h){if(await hash(await h.getFile())!==check)throw Error(name+' 파일이 기존 파일과 달라 덮어쓰지 않았습니다.');return}
+ h=await dir.getFileHandle(name,{create:true});const stream=await h.createWritable();await stream.write(blob);await stream.close();
+ if(await hash(await h.getFile())!==check)throw Error(name+' 저장 검증 실패')
+}
+async function receive(row){
+ const d=await folder.getDirectoryHandle(row.date.slice(0,10),{create:true}),dir=await d.getDirectoryHandle(row.id,{create:true});
+ const v=await api('get',{id:row.id});
+ for(const [k,b] of await files(row,v))await put(dir,k,b);
+ await api('received',{id:row.id})
+}
+function button(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false}};parent.append(b)}
+function renderRows(res){
+ const rows=C('cakeRows');rows.replaceChildren();
+ for(const row of res.rows){
+  const id=row.id,m=row.meta,article=document.createElement('article'),div=document.createElement('div'),title=document.createElement('strong'),p=document.createElement('p'),actions=document.createElement('div');actions.className='tools';
+  title.textContent=row.date+' · '+m.recipient+' · '+m.qty+'장 · '+(row.received?'수신 완료':'미수신');
+  p.textContent=[id,m.spec,m.kind==='order'?'주문번호 '+m.orderNo:'상담',m.email,m.day?'희망일 '+m.day:'',m.memo].filter(Boolean).join('  /  ');
+  div.append(title,p,actions);article.append(div);rows.append(article);
+  const edit=document.createElement('a');edit.href='/designer#receipt-'+id;edit.target='_blank';edit.rel='noopener';edit.textContent='편집본 열기';actions.append(edit);
+  const sel=document.createElement('select');sel.ariaLabel='제작 상태 '+id;
+  for(const [k,v] of Object.entries(statusMap))sel.add(new Option(v,k));sel.value=row.status;
+  sel.onchange=async()=>{try{await api('change',{id,status:sel.value});await refresh()}catch(e){sel.value=row.status;msg(e.message)}};actions.append(sel);
+  button(actions,'미리보기 · 파일',async()=>{
+   const v=await api('get',{id});const img=document.createElement('img');img.src=URL.createObjectURL(png(v.project.preview));img.onload=()=>URL.revokeObjectURL(img.src);img.alt='접수 시안';article.prepend(img);
+   actions.querySelector('button').remove();
+   for(const [name,b] of await files(row,v))button(actions,name.split('_').pop(),()=>download(b,name))
+  });
+  button(actions,'서버 삭제',async()=>{if(confirm(id+'의 서버 원본과 접수 정보를 삭제할까요? 되돌릴 수 없습니다.')){await api('remove',{id});await refresh()}});
+ }
+ if(!res.rows.length)rows.textContent='아직 접수된 디자인이 없습니다.'
+}
+async function refresh(){
+ if(busy)return;busy=true;
+ try{
+ const res=await api('list'),pending=res.rows.filter(x=>!x.received),snapshot=JSON.stringify(res);
+ C('cakeCount').textContent='· 미수신 '+pending.length+'건';
+ if(last!==snapshot){renderRows(res);last=snapshot}
+ msg((folder?'자동 수신 중 · '+folder.name:'수동 수신')+'  /  접수 '+res.rows.length+'건  /  주문 확인·제작 '+res.rows.filter(r=>['confirmed','making','done'].includes(r.status)).length+'건  /  오늘 편집본 저장 요청 '+res.saved+'명 (통계 동의자)');
+ if(folder&&pending.length){
+  for(const row of pending.reverse()){if(!folder)break;await receive(row)}
+  if(sound){const osc=sound.createOscillator(),volume=sound.createGain();volume.gain.value=.08;osc.connect(volume).connect(sound.destination);osc.start();osc.stop(sound.currentTime+.18)}
+  setTimeout(refresh,100)
+ }
+ }catch(e){msg(e.message);if(folder){clearInterval(timer);folder=null;C('pauseCake').hidden=true;msg('자동 수신 중지 · '+e.message)}}finally{busy=false}
+}
+C('folderCake').onclick=async()=>{try{
+ if(!window.showDirectoryPicker)throw Error('폴더 자동 수신은 PC Chrome 또는 Edge에서 이용하세요.');
+ const handle=await showDirectoryPicker({id:'cakeOffice',mode:'readwrite',startIn:'downloads'});
+ if(handle.name.toLowerCase()!=='cakesalon')throw Error('다운로드 폴더 안의 CakeSalon 폴더를 선택해 주세요.');
+ folder=handle;clearInterval(timer);timer=setInterval(refresh,30000);C('pauseCake').hidden=false;
+ try{sound=new AudioContext();await sound.resume()}catch{}
+ await refresh()
+ }catch(e){if(e.name!=='AbortError')msg(e.message)}};
+C('pauseCake').onclick=()=>{clearInterval(timer);folder=null;C('pauseCake').hidden=true;msg('자동 수신이 중지되었습니다.')};
+C('refreshCake').onclick=()=>{last=null;refresh()};
+C('cakeInbox').ontoggle=()=>{if(C('cakeInbox').open)refresh()};
+if(location.hash==='#orders')C('cakeInbox').open=true;
+})();
+</script>
