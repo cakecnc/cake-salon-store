@@ -1,0 +1,32 @@
+<section id="proGoogle" hidden>
+  <hr><button type="button" id="googleOpen">Google 계정으로 로그인</button>
+  <p id="googleInfo" role="status">등록된 관리자는 Google 계정으로도 로그인할 수 있습니다.</p>
+</section>
+<script nonce="@NONCE@">
+(() => {
+  const domain = 'https://cakesalon.kr', nonce = '@CHALLENGE@';
+  let popup, done = false;
+  const info = document.getElementById('googleInfo');
+  document.getElementById('proGoogle').hidden = false;
+  document.getElementById('googleOpen').onclick = () => {
+    if (popup && !popup.closed) { popup.focus(); return; }
+    popup = window.open(domain + '@PATH@/google-bridge', '_blank', 'popup,width=470,height=590');
+    info.textContent = popup ? '새 창에서 관리자 계정을 선택하세요.' : '팝업을 허용하거나 비밀번호를 이용하세요.';
+  };
+  addEventListener('message', e => {
+    if (done || e.origin !== domain || !popup || e.source !== popup) return;
+    if (e.data === 'pro-ready') { popup.postMessage({nonce}, domain); return; }
+    if (e.data?.nonce !== nonce || typeof e.data.credential !== 'string') return;
+    done = true;
+    popup.close();
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '@PATH@/login';
+    for (const [name, value] of Object.entries({csrf: document.querySelector('input[name=csrf]').value, google: e.data.credential})) {
+      const input = document.createElement('input');
+      input.type = 'hidden'; input.name = name; input.value = value; form.append(input);
+    }
+    document.body.append(form); form.submit();
+  });
+})();
+</script>

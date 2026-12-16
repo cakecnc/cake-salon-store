@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Google 로그인 · Design Studio Pro</title>
+<style>body{font:16px/1.65 system-ui,sans-serif;color:#481b2c;background:#fff9fb;max-width:390px;padding:32px;margin:8vh auto}h1{font-size:25px}</style>
+<h1>Design Studio Pro</h1><p id="status">Pro 로그인 창에서 다시 열어 주세요.</p><div id="googleButton"></div>
+<script nonce="@NONCE@">
+(() => {
+  const site = @OPENER@, parentWindow = window.opener;
+  if (!parentWindow || location.origin !== 'https://cakesalon.kr') return;
+  let started = false;
+  const status = document.getElementById('status');
+  addEventListener('message', e => {
+    if (started || e.origin !== site || e.source !== parentWindow ||
+        typeof e.data?.nonce !== 'string' || !/^[a-f0-9]{64}$/.test(e.data.nonce)) return;
+    started = true;
+    const nonce = e.data.nonce;
+    status.textContent = '관리자 Google 계정을 선택하세요.';
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.onerror = () => {status.textContent = 'Google 연결이 지연됩니다. 창을 닫고 비밀번호를 사용하세요.'};
+    script.onload = () => {
+      google.accounts.id.initialize({client_id: '@CLIENT@', nonce, auto_select: false,
+        callback: ({credential}) => parentWindow.postMessage({nonce, credential}, site)});
+      google.accounts.id.renderButton(document.getElementById('googleButton'), {type:'standard',size:'large',locale:'ko'});
+    };
+    document.head.append(script);
+  });
+  parentWindow.postMessage('pro-ready', site);
+})();
+</script></html>
