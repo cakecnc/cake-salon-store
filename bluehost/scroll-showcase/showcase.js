@@ -37,18 +37,20 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
   })
   const mark = (group,i) => group.forEach((b,k)=>b.setAttribute("aria-pressed",String(i===k)))
   const period = 12000, runTime = 10400
-  let playing = false, elapsed = 0, lastTime = null, animation = 0, visible = true
-  let firstFrame = null
+  let playing = !!draw && !reduced.matches, elapsed = 0, lastTime = null, animation = 0
+  let visible = typeof IntersectionObserver !== "function", incoming = null
   const playButton = el(".cs-play")
   const controls = {
-    ko:["재생","일시정지","용도나 그림을 누르면 반복 재생됩니다","반복 재생 중 · 그림을 누르면 멈춥니다"],
-    en:["Play","Pause","Choose a use or tap the image to loop","Playing on repeat · Tap the image to pause"],
-    ja:["再生","一時停止","用途か画像を押すと繰り返し再生","リピート再生中 · 画像を押すと一時停止"],
-    zh:["播放","暂停","点击用途或图片循环播放","循环播放中 · 点击图片暂停"]
+    ko:["재생","일시정지","용도나 그림을 누르면 순서대로 재생됩니다","순서대로 재생 중 · 그림을 누르면 멈춥니다"],
+    en:["Play","Pause","Choose a use or tap the image to play","Playing in order · Tap the image to pause"],
+    ja:["再生","一時停止","用途か画像を押すと順番に再生","順番に再生中 · 画像を押すと一時停止"],
+    zh:["播放","暂停","点击用途或图片依次播放","依次播放中 · 点击图片暂停"]
   }
   let captions
-  const startPoint = () => current===2 ? 0 : current<2 ? .1 : .09
+  const startPoint = (item=current) => item===2 ? 0 : item<2 ? .1 : .09
+  if(playing)progress=startPoint()
   function syncControl() {
+    el("h3").setAttribute("aria-live",playing?"off":"polite")
     playButton.hidden=failed||!draw
     playButton.setAttribute("aria-label",captions[playing?1:0])
     playButton.classList.toggle("is-playing",playing)
@@ -69,18 +71,39 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     syncControl()
     syncAnimation()
   }
-  // Crossfade transparent artwork without a blank frame between cycles.
+  // Keep the current scene on screen until the next artwork is ready.
+  // Selecting a category invalidates outstanding preloads without cancelling shared images.
+  async function prepareNext() {
+    const next={}
+    incoming=next
+    for(let offset=1;offset<images.length;offset++){
+      const item=(current+offset)%images.length
+      try {
+        const list=await getImages(item)
+        if(abort.signal.aborted||incoming!==next)return
+        next.item=item
+        next.list=list
+        return
+      } catch {
+        if(abort.signal.aborted||incoming!==next)return
+      }
+    }
+    next.item=current
+    next.list=loaded
+  }
+  // Render the incoming frame separately so the title and links change together.
   function renderFrame() {
     if(elapsed<runTime){
       paint(startPoint()+(1-startPoint())*elapsed/runTime)
       return
     }
-    if(!firstFrame){
-      firstFrame=canvas.cloneNode()
-      paint(startPoint())
-      firstFrame.getContext("2d").drawImage(canvas,0,0)
-    }
     paint(1)
+    if(!incoming?.list||failed)return
+    if(!incoming.frame){
+      incoming.frame=canvas.cloneNode()
+      try { painter(incoming.frame)(incoming.item,incoming.list,startPoint(incoming.item)) }
+      catch { return missing() }
+    }
     const g=canvas.getContext("2d")
     const mix=(1-Math.cos(Math.PI*(elapsed-runTime)/(period-runTime)))/2
     g.save()
@@ -91,13 +114,16 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     g.fillRect(0,0,canvas.width,canvas.height)
     g.globalCompositeOperation="lighter"
     g.globalAlpha=mix
-    g.drawImage(firstFrame,0,0)
+    g.drawImage(incoming.frame,0,0)
     g.restore()
   }
   function tick(now) {
     animation=0
-    if(lastTime!==null)elapsed=(elapsed+Math.max(0,now-lastTime))%period
+    if(lastTime!==null)elapsed+=Math.max(0,now-lastTime)
     lastTime=now
+    if(!incoming && elapsed>=3000)prepareNext()
+    if(!incoming?.list)elapsed=Math.min(elapsed,runTime)
+    if(elapsed>=period)return selectItem(incoming.item,incoming.list)
     renderFrame()
     syncAnimation()
   }
@@ -106,21 +132,21 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
       elapsed=Math.max(0,(progress-startPoint())/(1-startPoint()))*runTime
     setPlaying(!playing)
   })
-  const categories = buttons(".cs-choices",7,i=>{
-    if(i!==current){
-      current=i
-      loaded=null
-      firstFrame=null
-      canvas.style.opacity="0"
-    }
+  function selectItem(i,ready=null) {
+    incoming=null
+    if(i!==current)loaded=null
+    current=i
+    if(ready)loaded=ready
+    if(!loaded)canvas.style.opacity="0"
     elapsed=0
     lastTime=null
     failed=false
-    progress=reduced.matches?1:startPoint()
+    progress=reduced.matches&&!ready?1:startPoint()
+    setPlaying(!!draw && (!!ready||!reduced.matches))
     update()
-    setPlaying(!reduced.matches&&!!draw)
     if(!loaded)load()
-  })
+  }
+  const categories = buttons(".cs-choices",images.length,selectItem)
   const scenes = buttons(".cs-steps",3,i=>{
     setPlaying(false)
     elapsed=0
@@ -145,29 +171,35 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     canvas.style.opacity="0"
     fallback.textContent=words.unavailable
   }
+  function getImages(item) {
+    if(!cache.has(item)) {
+      const group=images[item].map(src=>new Promise((resolve,reject)=>{
+        const im=new Image()
+        im.decoding="async"
+        const timeout=setTimeout(reject,8000)
+        im.onload=()=>{clearTimeout(timeout);resolve(im)}
+        im.onerror=()=>{clearTimeout(timeout);reject()}
+        im.src=src
+      }))
+      cache.set(item,Promise.all(group).catch(error=>{
+        cache.delete(item)
+        throw error
+      }))
+    }
+    return cache.get(item)
+  }
   function load() {
     if(!active)return
     if(!draw)return missing()
     const item=current
     failed=false
     fallback.textContent=""
-    if(!cache.has(item)) {
-      const group=images[item].map(src=>new Promise((resolve,reject)=>{
-        const im=new Image()
-        im.decoding="async"
-        im.onload=()=>resolve(im)
-        im.onerror=reject
-        im.src=src
-      }))
-      cache.set(item,Promise.all(group))
-    }
-    cache.get(item).then(list=>{
+    getImages(item).then(list=>{
       if(abort.signal.aborted || current!==item)return
       loaded=list
       paint(progress)
       syncAnimation()
     },()=>{
-      cache.delete(item)
       if(current===item && !abort.signal.aborted)missing()
     })
   }
@@ -201,6 +233,10 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     words=languages[lang]||languages.ko
     update()
   }
+  // A focused product or inquiry must stay attached to the selected use.
+  const holdAction=()=>{if(playing)setPlaying(false)}
+  on(el(".cs-actions"),"pointerdown",holdAction)
+  on(el(".cs-actions"),"focusin",holdAction)
   on(ask,"click",event=>{
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
     choose({purpose:purposes[current],product:words.choices[current],size:sizes[current]||"",
@@ -255,9 +291,9 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
   let view
   if(typeof IntersectionObserver==="function"){
     view=new IntersectionObserver(entries=>{
-      visible=entries[entries.length-1].isIntersecting
+      visible=entries[entries.length-1].intersectionRatio>=.4
       syncAnimation()
-    })
+    },{threshold:.4})
     view.observe(canvas)
     near=new IntersectionObserver(entries=>enter(entries[entries.length-1].isIntersecting),{rootMargin:"320px 0px"})
     near.observe(host)

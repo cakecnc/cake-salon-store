@@ -79,7 +79,14 @@ async function run([host,width,height,kind='standard']){
      const sticky=await section.evaluate(e=>e.classList.contains('cs-scroll'))
      assert.equal(sticky,kind!=='reduce'&&height>660)
      report.sticky=sticky
+     const play=section.locator('.cs-play')
+     const running=()=>play.evaluate(el=>el.classList.contains('is-playing'))
+     const waitItem=i=>page.waitForFunction(i=>document.querySelectorAll('#sheet-show .cs-choices button')[i].getAttribute('aria-pressed')==='true',i)
+     assert.equal(await running(),kind!=='reduce')
+     assert.equal(await choices.first().getAttribute('aria-pressed'),'true')
+     report.autoStart=await running()
      if(sticky){
+       await steps.first().click()
        const frames=[]
        for(const p of [0,.51,1,.51,0]){
          await scroll(p)
@@ -92,9 +99,7 @@ async function run([host,width,height,kind='standard']){
        assert.equal(new Set(frames).size,3)
        assert.equal(frames[1],frames[3]);assert.equal(frames[0],frames[4])
        report.reverse=true
-     }else assert.equal(await selected(),2)
-     const play=section.locator('.cs-play')
-     const running=()=>play.evaluate(el=>el.classList.contains('is-playing'))
+     }else if(kind!=='reduce')await steps.last().click()
      const waitScene=i=>page.waitForFunction(i=>document.querySelectorAll('#sheet-show .cs-steps button')[i].getAttribute('aria-pressed')==='true',i)
      assert.equal(await running(),false)
      await choices.first().click()
@@ -119,12 +124,20 @@ async function run([host,width,height,kind='standard']){
      assert.equal(await selected(),1)
      await waitScene(2)
      assert.notEqual(await fingerprint(),moving)
-     await waitScene(0)
+     await waitItem(1)
+     assert.equal(await selected(),0)
      const loopMs=Date.now()-start
      assert(loopMs>=11000 && loopMs<16500,'Unexpected cycle including pause: '+loopMs)
      assert(await running())
-     assert.equal(await choices.first().getAttribute('aria-pressed'),'true')
+     assert.equal(await choices.nth(1).getAttribute('aria-pressed'),'true')
      report.cycleIncludingPauseMs=loopMs
+     await choices.last().click()
+     await loaded()
+     if(kind==='reduce')await play.click()
+     await waitItem(0)
+     assert(await running())
+     assert.equal(await selected(),0)
+     report.wrap=true
      await choices.nth(2).click()
      await choices.nth(1).click()
      await loaded()
