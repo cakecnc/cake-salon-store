@@ -93,6 +93,46 @@ async function run([host,width,height,kind='standard']){
        assert.equal(frames[1],frames[3]);assert.equal(frames[0],frames[4])
        report.reverse=true
      }else assert.equal(await selected(),2)
+     const play=section.locator('.cs-play')
+     const running=()=>play.evaluate(el=>el.classList.contains('is-playing'))
+     const waitScene=i=>page.waitForFunction(i=>document.querySelectorAll('#sheet-show .cs-steps button')[i].getAttribute('aria-pressed')==='true',i)
+     assert.equal(await running(),false)
+     await choices.first().click()
+     if(kind==='reduce'){
+       assert.equal(await running(),false)
+       assert.equal(await selected(),2)
+       await play.click()
+       report.motionOptIn=true
+     }
+     assert(await running())
+     await waitScene(0)
+     const start=Date.now()
+     await waitScene(1)
+     const moving=await fingerprint()
+     await play.click()
+     const paused=await fingerprint()
+     await page.waitForTimeout(350)
+     assert.equal(await fingerprint(),paused)
+     assert.equal(await running(),false)
+     await play.click()
+     assert(await running())
+     assert.equal(await selected(),1)
+     await waitScene(2)
+     assert.notEqual(await fingerprint(),moving)
+     await waitScene(0)
+     const loopMs=Date.now()-start
+     assert(loopMs>=11000 && loopMs<16500,'Unexpected cycle including pause: '+loopMs)
+     assert(await running())
+     assert.equal(await choices.first().getAttribute('aria-pressed'),'true')
+     report.cycleIncludingPauseMs=loopMs
+     await choices.nth(2).click()
+     await choices.nth(1).click()
+     await loaded()
+     assert.equal(await running(),kind!=='reduce')
+     assert.equal(await choices.nth(1).getAttribute('aria-pressed'),'true')
+     await steps.last().click()
+     assert.equal(await running(),false)
+     report.autoplay=true
      const formProduct=form.locator('input').nth(2),formSize=form.locator('input').nth(3)
      const names=['쿠키','마카롱','케이크','커피','칵테일','캔디','솜사탕']
      const sizes=['55 mm','35 mm','Ø130 mm + 195×50 mm × 2 + 130×50 mm × 1','','','','']
@@ -103,12 +143,14 @@ async function run([host,width,height,kind='standard']){
        assert.equal(await choices.nth(i).innerText(),names[i])
        await choices.nth(i).click()
        await loaded()
+       assert.equal(await running(),kind!=='reduce')
        const link=section.locator('.cs-buy')
        assert.equal(await link.isVisible(),i<3)
        if(i<3)assert.equal(await link.getAttribute('href'),'https://smartstore.naver.com/cake/products/'+urls[i])
        else assert.equal(await page.locator(await section.locator('.cs-more').getAttribute('href')).count(),1)
        for(let j=0;j<3;j++){
          await steps.nth(j).click()
+         assert.equal(await running(),false)
          assert.equal(await selected(),j)
          allFrames.add(await fingerprint())
        }

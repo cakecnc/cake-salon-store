@@ -7,7 +7,7 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
   host.innerHTML = `<div class="cs-panel">
     <div class="cs-top"><h2></h2><div class="cs-choices" role="group"></div></div>
     <div class="cs-body">
-      <div class="cs-visual"><canvas width="1092" height="980" role="img"></canvas><span></span></div>
+      <div class="cs-visual"><canvas width="1092" height="980" role="img"></canvas><span></span><button class="cs-play" type="button"></button></div>
       <div class="cs-copy">
         <div class="cs-label" aria-hidden="true">CAKE SALON &nbsp; / &nbsp; ATELIER</div>
         <h3 aria-live="polite"></h3><p></p>
@@ -36,16 +36,94 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     return b
   })
   const mark = (group,i) => group.forEach((b,k)=>b.setAttribute("aria-pressed",String(i===k)))
+  const period = 12000, runTime = 10400
+  let playing = false, elapsed = 0, lastTime = null, animation = 0, visible = true
+  let firstFrame = null
+  const playButton = el(".cs-play")
+  const controls = {
+    ko:["재생","일시정지","용도나 그림을 누르면 반복 재생됩니다","반복 재생 중 · 그림을 누르면 멈춥니다"],
+    en:["Play","Pause","Choose a use or tap the image to loop","Playing on repeat · Tap the image to pause"],
+    ja:["再生","一時停止","用途か画像を押すと繰り返し再生","リピート再生中 · 画像を押すと一時停止"],
+    zh:["播放","暂停","点击用途或图片循环播放","循环播放中 · 点击图片暂停"]
+  }
+  let captions
+  const startPoint = () => current===2 ? 0 : current<2 ? .1 : .09
+  function syncControl() {
+    playButton.hidden=failed||!draw
+    playButton.setAttribute("aria-label",captions[playing?1:0])
+    playButton.classList.toggle("is-playing",playing)
+    el(".cs-hint").textContent=playing?captions[3]:reduced.matches||failed?words.manual:captions[2]
+  }
+  function syncAnimation() {
+    const run=playing&&loaded&&visible&&active&&!document.hidden&&!abort.signal.aborted
+    if(run && !animation)animation=requestAnimationFrame(tick)
+    if(!run){
+      cancelAnimationFrame(animation)
+      animation=0
+      lastTime=null
+    }
+  }
+  function setPlaying(value) {
+    playing=value
+    manualAt=scrollY
+    syncControl()
+    syncAnimation()
+  }
+  // Crossfade transparent artwork without a blank frame between cycles.
+  function renderFrame() {
+    if(elapsed<runTime){
+      paint(startPoint()+(1-startPoint())*elapsed/runTime)
+      return
+    }
+    if(!firstFrame){
+      firstFrame=canvas.cloneNode()
+      paint(startPoint())
+      firstFrame.getContext("2d").drawImage(canvas,0,0)
+    }
+    paint(1)
+    const g=canvas.getContext("2d")
+    const mix=(1-Math.cos(Math.PI*(elapsed-runTime)/(period-runTime)))/2
+    g.save()
+    g.resetTransform()
+    g.globalCompositeOperation="destination-in"
+    g.globalAlpha=1-mix
+    g.fillStyle="#000"
+    g.fillRect(0,0,canvas.width,canvas.height)
+    g.globalCompositeOperation="lighter"
+    g.globalAlpha=mix
+    g.drawImage(firstFrame,0,0)
+    g.restore()
+  }
+  function tick(now) {
+    animation=0
+    if(lastTime!==null)elapsed=(elapsed+Math.max(0,now-lastTime))%period
+    lastTime=now
+    renderFrame()
+    syncAnimation()
+  }
+  on(playButton,"click",()=>{
+    if(!playing && elapsed===0 && progress<1)
+      elapsed=Math.max(0,(progress-startPoint())/(1-startPoint()))*runTime
+    setPlaying(!playing)
+  })
   const categories = buttons(".cs-choices",7,i=>{
-    if(current===i)return
-    current=i
-    loaded=null
-    canvas.style.opacity="0"
+    if(i!==current){
+      current=i
+      loaded=null
+      firstFrame=null
+      canvas.style.opacity="0"
+    }
+    elapsed=0
+    lastTime=null
+    failed=false
+    progress=reduced.matches?1:startPoint()
     update()
-    load()
+    setPlaying(!reduced.matches&&!!draw)
+    if(!loaded)load()
   })
   const scenes = buttons(".cs-steps",3,i=>{
-    manualAt=window.scrollY
+    setPlaying(false)
+    elapsed=0
     paint([0,.51,1][i])
   })
   function paint(p) {
@@ -63,6 +141,7 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
   }
   function missing() {
     failed=true
+    setPlaying(false)
     canvas.style.opacity="0"
     fallback.textContent=words.unavailable
   }
@@ -86,6 +165,7 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
       if(abort.signal.aborted || current!==item)return
       loaded=list
       paint(progress)
+      syncAnimation()
     },()=>{
       cache.delete(item)
       if(current===item && !abort.signal.aborted)missing()
@@ -117,6 +197,7 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     paint(progress)
   }
   function selectLanguage(lang) {
+    captions=controls[lang]||controls.ko
     words=languages[lang]||languages.ko
     update()
   }
@@ -137,18 +218,19 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
     host.style.setProperty("--cs-inset",inset+"px")
     canScroll=!!draw && !reduced.matches && innerHeight>660 && panel.offsetHeight+inset<=innerHeight+2
     host.classList.toggle("cs-scroll",canScroll)
-    el(".cs-hint").textContent=canScroll?words.motion:words.manual
-    if(!canScroll && (before||manualAt===null)) {manualAt=scrollY;paint(1)}
+    syncControl()
+    if(!playing && !canScroll && (before||manualAt===null)) {manualAt=scrollY;paint(1)}
     if(canScroll&&!before)manualAt=null
     schedule()
   }
   function schedule() {
-    if(!active||frame||!canScroll)return
+    if(playing||!active||frame||!canScroll)return
     frame=requestAnimationFrame(()=>{
       frame=0
-      if(!canScroll||!active)return
+      if(playing||!canScroll||!active)return
       if(manualAt!==null&&Math.abs(scrollY-manualAt)<5)return
       manualAt=null
+      elapsed=0
       const rect=host.getBoundingClientRect()
       const p=Math.min(1,Math.max(0,(inset-rect.top)/Math.max(1,rect.height-panel.offsetHeight)))
       if(Math.abs(p-progress)>.0001)paint(p)
@@ -157,20 +239,33 @@ function mountShowcase(host, initialLanguage, choose, images, css, preview) {
   selectLanguage(initialLanguage)
   on(window,"resize",layout)
   on(window,"scroll",schedule)
-  on(reduced,"change",layout)
+  on(reduced,"change",()=>{
+    if(reduced.matches)setPlaying(false)
+    layout()
+  })
+  on(document,"visibilitychange",syncAnimation)
   const sizesObserver=typeof ResizeObserver==="function"?new ResizeObserver(layout):null
   sizesObserver?.observe(panel)
   if(header)sizesObserver?.observe(header)
   function enter(visible){
     active=visible
+    syncAnimation()
     if(active){if(!loaded)load();schedule()}
   }
+  let view
   if(typeof IntersectionObserver==="function"){
+    view=new IntersectionObserver(entries=>{
+      visible=entries[entries.length-1].isIntersecting
+      syncAnimation()
+    })
+    view.observe(canvas)
     near=new IntersectionObserver(entries=>enter(entries[entries.length-1].isIntersecting),{rootMargin:"320px 0px"})
     near.observe(host)
   }else enter(true)
   return {selectLanguage,close(){
     abort.abort()
+    syncAnimation()
+    view?.disconnect()
     near?.disconnect()
     sizesObserver?.disconnect()
     cancelAnimationFrame(frame)

@@ -41,6 +41,22 @@
 }
 #sheet-show .cs-visual {position:relative;grid-column:2;grid-row:1;display:grid;place-items:center;background:radial-gradient(ellipse,#de955838,transparent 69%)}
 #sheet-show canvas {display:block;max-width:100%;height:auto;width:min(100%,75vh);width:min(100%,75svh);aspect-ratio:78/70}
+#sheet-show .cs-visual .cs-play {
+  position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px;padding:0;
+  background:transparent;display:flex;align-items:flex-end;justify-content:flex-end;
+}
+#sheet-show .cs-visual .cs-play[hidden] {display:none}
+#sheet-show .cs-play::after {
+  content:"";width:44px;height:44px;border-radius:50%;box-sizing:border-box;
+  border:1px solid #f5cf9599;box-shadow:0 2px 10px #26061244;
+  background:#430e20ed center no-repeat;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M17 13 31 22 17 31Z' fill='%23f5cf95'/%3E%3C/svg%3E");
+}
+#sheet-show .cs-play.is-playing::after {
+  background-image:linear-gradient(var(--cs-gold),var(--cs-gold)),linear-gradient(var(--cs-gold),var(--cs-gold));
+  background-position:37% center,63% center;background-size:4px 16px;
+}
+#sheet-show .cs-play:is(:hover,:focus-visible)::after {border-color:var(--cs-gold)}
 #sheet-show .cs-visual span {position:absolute;width:90%;font-size:15px;line-height:1.65;text-align:center}
 #sheet-show .cs-copy {grid-column:1;grid-row:1}
 #sheet-show .cs-label {display:flex;align-items:center;gap:12px;font:600 13px/1.45 Georgia,serif;color:var(--cs-gold);letter-spacing:.14em}
