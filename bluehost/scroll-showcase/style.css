@@ -1,0 +1,89 @@
+#sheet-show {
+  --cs-gold:#f5cf95;
+  --cs-inset:80px;
+  --cs-bottom:12px;
+  color:#fff2d9;
+  background:linear-gradient(145deg,#350917,#611f31 60%,#3a0919);
+  scroll-margin-top:var(--cs-inset);
+  position:relative;
+  isolation:isolate;
+  overflow:visible;
+}
+#sheet-show.cs-scroll::after {content:"";display:block;height:105vh;height:105svh}
+#sheet-show * {box-sizing:border-box}
+#sheet-show .cs-panel {
+  display:flex;flex-direction:column;justify-content:center;
+  width:min(92%,1180px);margin:auto;padding:26px 0 var(--cs-bottom);
+  min-height:calc(100vh - var(--cs-inset));min-height:calc(100svh - var(--cs-inset));
+  font:inherit;text-align:left;color:inherit;
+}
+#sheet-show.cs-scroll .cs-panel {position:sticky;top:var(--cs-inset)}
+#sheet-show .cs-top {display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#sheet-show .cs-top h2 {
+  font:700 clamp(24px,2.3vw,36px)/1.25 Georgia,"Salon Title",AppleMyungjo,serif;
+  color:inherit;letter-spacing:-.04em;margin:0
+}
+#sheet-show .cs-choices,#sheet-show .cs-steps,#sheet-show .cs-actions {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#sheet-show button,#sheet-show a {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  font:inherit;font-size:15px;font-weight:600;text-decoration:none;letter-spacing:-.025em;
+  background:transparent;color:#ffe9d9;cursor:pointer;line-height:1.24;
+  padding:8px 13px;border:1px solid #f6d4ae55;border-radius:24px;
+}
+#sheet-show :is(a,button):hover{border-color:#f5cf95}
+#sheet-show :is(a,button):focus-visible {outline:3px solid white;outline-offset:3px}
+#sheet-show .cs-choices [aria-pressed=true],#sheet-show .cs-actions a:first-child {
+  color:#39101d;background:var(--cs-gold);border-color:var(--cs-gold)
+}
+#sheet-show .cs-body {
+  display:grid;align-items:center;grid-template-columns:1fr 1.14fr;gap:2%;
+  border-top:1px solid #f6d4ae45;margin-top:20px;padding:12px 0
+}
+#sheet-show .cs-visual {position:relative;grid-column:2;grid-row:1;display:grid;place-items:center;background:radial-gradient(ellipse,#de955838,transparent 69%)}
+#sheet-show canvas {display:block;max-width:100%;height:auto;width:min(100%,75vh);width:min(100%,75svh);aspect-ratio:78/70}
+#sheet-show .cs-visual span {position:absolute;width:90%;font-size:15px;line-height:1.65;text-align:center}
+#sheet-show .cs-copy {grid-column:1;grid-row:1}
+#sheet-show .cs-label {display:flex;align-items:center;gap:12px;font:600 13px/1.45 Georgia,serif;color:var(--cs-gold);letter-spacing:.14em}
+#sheet-show .cs-label:before {content:"";width:44px;height:1px;background:currentColor}
+#sheet-show h3 {
+  margin:18px 0 12px;font:700 clamp(34px,3.65vw,58px)/1.25 Georgia,"Salon Title",AppleMyungjo,serif;
+  letter-spacing:-.05em;word-break:keep-all;text-wrap:balance;color:#fff2d9;
+}
+#sheet-show p {margin:0;color:#f7dcd0;font-size:clamp(16px,1.3vw,20px);line-height:1.6;word-break:keep-all}
+#sheet-show .cs-steps {gap:0;flex-wrap:nowrap;margin:30px 0 8px}
+#sheet-show .cs-steps button {flex:1;border:0;border-bottom:2px solid #fff1dc55;color:#f4d3ca;border-radius:0;font-size:14px;padding:8px 3px}
+#sheet-show .cs-steps button[aria-pressed=true]{color:var(--cs-gold);border-color:var(--cs-gold);font-weight:800}
+#sheet-show .cs-hint,#sheet-show .cs-note {display:block;font:inherit;color:#efd5c6;font-size:14px;line-height:1.5}
+#sheet-show .cs-actions {margin:30px 0 12px;gap:10px}
+#sheet-show .cs-actions a {padding:13px 24px;font-size:16px}
+#sheet-show .cs-actions a[hidden] {display:none}
+@media (max-width:980px) {
+  #sheet-show .cs-top {justify-content:center;flex-direction:column}
+  #sheet-show .cs-choices {justify-content:center}
+}
+@media (max-width:760px) {
+  #sheet-show {--cs-inset:64px;--cs-bottom:84px}
+  #sheet-show .cs-panel {padding-top:14px;width:92%}
+  #sheet-show .cs-top {gap:7px}
+  #sheet-show .cs-top h2 {font-size:22px}
+  #sheet-show .cs-choices {gap:5px;max-width:370px}
+  #sheet-show .cs-choices button {min-width:22%}
+  #sheet-show .cs-actions .cs-buy[hidden]+.cs-ask {background:var(--cs-gold);color:#39101d}
+  #sheet-show .cs-choices button {min-height:39px;padding:6px 11px;font-size:14px}
+  #sheet-show .cs-body {display:flex;flex-direction:column;gap:2px;border:0;margin-top:3px;padding:0}
+  #sheet-show .cs-visual {width:100%}
+  #sheet-show canvas {width:min(100%,39vh);width:min(100%,39svh)}
+  #sheet-show .cs-copy {text-align:center;width:min(100%,490px)}
+  #sheet-show .cs-label {display:none}
+  #sheet-show h3 {font-size:clamp(22px,6.4vw,30px);margin:3px 0 5px}
+  #sheet-show p {font-size:15px;line-height:1.4}
+  #sheet-show .cs-steps {margin:6px 0 4px}
+  #sheet-show .cs-steps button {min-height:40px;font-size:13px}
+  #sheet-show .cs-hint,#sheet-show .cs-note {font-size:13px}
+  #sheet-show .cs-actions {justify-content:center;margin:12px 0 6px;gap:8px}
+  #sheet-show .cs-actions a {padding:11px 16px;font-size:15px}
+}
+@media (max-height:660px) {
+  #sheet-show .cs-panel {min-height:0;padding-top:24px}
+  #sheet-show canvas {width:min(100%,390px)}
+}
