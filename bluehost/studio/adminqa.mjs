@@ -17,7 +17,10 @@ await p.addInitScript(()=>{window.out={};const d={name:'CakeSalon',getDirectoryH
 await p.goto('https://test.invalid/studio-report#orders');await p.click('#folderCake');await p.waitForTimeout(950);
 console.log(await p.locator('#queueMsg').innerText());assert.equal(received,1);assert.equal(gets,1);await p.click('#refreshCake');await p.waitForTimeout(250);assert.equal(received,1);assert.equal(await p.locator('#cakeRows b').count(),0);
 const a=await p.evaluate(async()=>Promise.all(Object.entries(window.out).map(async([k,v])=>[k,await new Promise(ok=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(v)})])));
-for(const [k,v] of a){const data=Buffer.from(v,'base64');console.log(k.slice(-9),data.length);if(k.endsWith('Pro.json')){const project=validateProject(JSON.parse(data));assert.equal(project.options.jigId,'circle-130-strip-mix');assert.equal(project.cells.length,4)}
+for(const [k,v] of a){const data=Buffer.from(v,'base64');console.log(k.slice(-9),data.length);if(k.endsWith('Pro.json')){const project=validateProject(JSON.parse(data));assert.equal(project.options.jigId,'circle-130-strip-mix');assert.equal(project.cells.length,4);
+ const angles=req.project.s.layers.map(l=>l.rotation);
+ assert.deepEqual(req.project.s.stripTurns,[0,90,0,0]);
+ assert.deepEqual(project.imageTransforms.map(t=>t.imageRotation),project.imageSlots.map((slot,i)=>(angles[slot]+(i===1?90:0)+360)%360))}
  if(k.endsWith('.pdf'))fs.writeFileSync('tests/receipt.pdf',data);if(k.endsWith('.cake'))assert.deepEqual(JSON.parse(data),req.project);if(k.endsWith('출력용.png'))assert.ok(data.equals(fs.readFileSync('tests/CakeSalonQA1216-mix.png')))}
 assert.equal(a.length,5);assert.deepEqual(errors,[]);console.log('PASS');
 }finally{await browser.close()}

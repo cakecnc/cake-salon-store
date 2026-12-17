@@ -75,7 +75,7 @@
       html+='<p id="csSizeInfo" role="status"></p>';
     } else html+='<p>'+spec(choice)+'</p><p>'+(fixed(choice)?
       '사진을 최대 세 장까지 선택하면 개수에 맞게 나눠 넣어요. 지름을 직접 정하려면 케이크 윗면을 선택하세요.':
-      choice==='single'?'사진을 자유롭게 옮겨 보세요. 가장자리 잘림에 주의해 주세요.':'사진 한 장을 반복하거나 칸마다 따로 넣을 수 있어요.')+'</p>';
+      choice==='single'?'사진을 자유롭게 옮겨 보세요. 가장자리 잘림에 주의해 주세요.':'띠지에 맞춰 필요한 사진만 90° 돌려요. 원본 비율을 유지해 전체를 보여 주며, 여백이 생기면 ‘가득 채우기’를 선택하세요.')+'</p>';
     tools.innerHTML=act('back','← 배치 다시 선택','minor')+html+act('apply','사진 넣기 →','primary wide');
     if (choice==='round') sizes.slice(0,qty).forEach((v,i)=>{elCake('csD'+i).value=v;});
     sizePreview();
@@ -97,7 +97,10 @@
       const reserved=new Set([...locked].map(i=>state.circleAssignments[i]));
       const queue=state.layers.filter(l=>!reserved.has(l.id)).map(l=>l.id);
       for(let i=0;i<n;i++){
-        ids[i]=locked.has(i)?state.circleAssignments[i]:queue.shift()||state.layers[i%m].id;
+        // With a separate top photo, repeat the latest strip instead of the cake top.
+        const repeat=choice==='mix' && i>0 && m>1
+          ? (state.layers[m-1].id===ids[0]?state.layers[m-2]:state.layers[m-1]).id : state.layers[i%m].id;
+        ids[i]=locked.has(i)?state.circleAssignments[i]:queue.shift()||repeat;
       }
     }
     state.circleAssignments=ids;
@@ -155,9 +158,9 @@
     for(const b of root.querySelectorAll('[data-layer]')){
       const i=Number(b.dataset.layer);
       b.setAttribute('aria-pressed',String(i===j));
-      b.lastChild.textContent='사진 '+(i+1)+(state.template==='single'?'':' · '+counts[i]+'개');
+      b.lastChild.textContent=(state.layers[i].stripText?'글씨 ':'사진 ')+(i+1)+(state.template==='single'?'':' · '+counts[i]+'개');
     }
-    elCake('csActive').textContent='사진 '+(j+1)+' · '+(counts[j]>1?counts[j]+'개 함께 조정':counts[j]?'한 개 조정':'미배치')+' · '+state.rotation+'°';
+    elCake('csActive').textContent=(state.layers[j].stripText?'글씨 ':'사진 ')+(j+1)+' · '+(counts[j]>1?counts[j]+'개 함께 조정':counts[j]?'한 개 조정':'미배치')+(isKit()?' · 직접 회전 ':' · ')+state.rotation+'°';
     elCake('csZoom').value=Math.round(state.zoom*100);
     elCake('csPercent').textContent=elCake('csZoom').value+'%';
     const check=getOutputPreflight();
@@ -169,7 +172,7 @@
       for(let i=0;i<cells.length;i++){
         const c=cells[i],l=getCircleLayer(i),bleed=isKit()?6:0;
         const box={width:mmToPx((c.width||c.diameter)+bleed),height:mmToPx((c.height||c.diameter)+bleed)};
-        const g=getTransformGeometry(l,box);
+        const g=getTransformGeometry(isKit()?kitTransform(l,c):l,box);
         const name=isKit()?kitLabel(i):'원 '+(i+1);
         if(!check.ok && !isKit() && (!circleIntersectsImage(g)||(l.fitMode==='fill'&&!imageCoversTarget(g)))){
           issue=name+' · 빈 부분을 확인하세요';bad=i;break;
@@ -183,7 +186,11 @@
     target.dataset.index=String(bad);
     target.textContent=issue+' · 해당 사진 조정';
     const used=state.template==='single'?[]:cells.map((_,i)=>getCircleLayer(i)===state.layers[j]?i:-1).filter(i=>i>=0);
-    elCake('csUse').textContent=isKit()?used.map(i=>kitLabel(i)).join(' / ')||'배치할 칸을 아래에서 골라 주세요.':
+    elCake('csUse').textContent=isKit()?used.map(i=>{
+      const layer=state.layers[j],cell=cells[i],turn=stripTurn(layer,cell);
+      const angle=(layer.rotation+turn+360)%360;
+      return kitLabel(i)+(turn?' · 자동 90°':'')+(state.rotation?' · 최종 '+angle+'°':'');
+    }).join(' / ')||'배치할 칸을 아래에서 골라 주세요.':
       state.template==='circle'?'원 밖으로 나간 부분은 잘리고, 사진이 닿지 않는 부분은 비어 있어요.':'';
     for(const b of root.querySelectorAll('[data-cell]')){
       const layer=getCircleLayer(Number(b.dataset.cell));
@@ -193,6 +200,79 @@
       b.setAttribute('aria-label',(isKit()?kitLabel(Number(b.dataset.cell)):'원 '+(Number(b.dataset.cell)+1))+' 사진 '+(idx+1));
     }
   }
+  function textPanel(){
+    if(!isKit())return '';
+    if(choice==='mix'&&!state.layers.length)return '<small>윗면 사진을 넣으면 띠지에는 글씨를 대신 넣을 수 있어요.</small>';
+    const cells=kitCells();
+    const options=cells.map((c,i)=>c.shape==='rectangle'?'<option value="'+i+'">'+kitLabel(i)+'</option>':'').join('');
+    return '<details class="tile" id="csLetter"><summary>띠지 사진 대신 글씨 넣기</summary>'+
+      '<label>적용할 띠지<select style="display:block;width:100%" id="csTextWhere"><option value="all">띠지 3개 모두</option>'+
+      (state.layers.length?options:'')+'</select></label>'+
+      '<label>문구<input style="display:block;width:100%;cursor:text" type="text" id="csText" maxlength="50" placeholder="예) 생일 축하해요"></label>'+
+      '<div class="line"><label>글꼴 <select id="csFace"><option value="sans">고딕</option><option value="serif">명조</option></select></label>'+
+      '<label>글자색 <input style="width:54px;padding:3px" id="csInk" type="color" value="#742340"></label></div>'+
+      '<small>한 줄로 50자까지 입력하세요. 글씨 크기는 띠지에 맞춰 조절돼요. '+(choice==='mix'?'오른쪽 짧은 띠는 세로 90°, 아래 긴 띠는 가로로 들어가요.':'세로 띠에 맞춰 90° 돌려요.')+'</small>'+
+      act('letter','글씨 적용','wide primary')+
+      '<div id="csLetterNotice" role="status"></div></details>';
+  }
+  function textTargets(){
+    const where=elCake('csTextWhere').value;
+    return kitCells().flatMap((c,i)=>c.shape==='rectangle'&&(where==='all'||Number(where)===i)?[i]:[]);
+  }
+  function readText(){
+    const values=textTargets().map(i=>getCircleLayer(i)?.stripText);
+    const v=values.every(t=>t?.value===values[0]?.value&&t?.face===values[0]?.face&&t?.color===values[0]?.color)?values[0]:null;
+    elCake('csText').value=v?.value||'';
+    elCake('csInk').value=v?.color||'#742340';
+    elCake('csFace').value=v?.face||'sans';
+  }
+  async function makeLabel(index,data){
+    // Render one landscape artwork per die at 300 dpi. It follows the normal
+    // strip orientation and output path, including the production copy.
+    const cell=kitCells()[index],art=document.createElement('canvas');
+    const w=art.width=Math.round(mmToPx(Math.max(cell.width,cell.height)+6));
+    const h=art.height=Math.round(mmToPx(Math.min(cell.width,cell.height)+6));
+    const ctx=art.getContext('2d');
+    const face=data.face==='serif'?'"AppleMyungjo","Batang",serif':'"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    let size=h*.52;
+    ctx.font='bold '+size+'px '+face;
+    size*=Math.min(1,(w-mmToPx(18))/Math.max(1,ctx.measureText(data.value).width));
+    ctx.font='bold '+size+'px '+face;
+    ctx.fillStyle=data.color;ctx.textAlign='center';ctx.textBaseline='middle';
+    const metrics=ctx.measureText(data.value);
+    ctx.fillText(data.value,w/2,h/2+((metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)||0)/2);
+    const file=new File([await canvasBlob(art)],'띠지-문구-'+(index+1)+'.png',{type:'image/png'});
+    const url=URL.createObjectURL(file),image=new Image();
+    try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
+    return {id:'image-'+nextImageId++,image,originalFile:file,previewImage:createWorkingPreview(image,w,h),
+      imageName:file.name,imageWidth:w,imageHeight:h,rotation:0,zoom:1,offsetXmm:0,offsetYmm:0,
+      fitMode:'fit',autoStrip:true,stripText:data};
+  }
+  async function applyText(){
+    if(!isKit()||imageBatchLoading||openingCake)return;
+    const field=elCake('csText'),message=elCake('csLetterNotice');
+    const data={value:field.value.trim(),color:elCake('csInk').value,face:elCake('csFace').value};
+    if(!data.value||data.value.length>50){message.textContent='문구를 1~50자로 입력해 주세요.';field.focus();return}
+    const targets=textTargets(),old=kitCells().map((_,i)=>getCircleLayer(i));
+    const replaced=new Set(targets.map(i=>old[i]).filter(l=>l?.stripText));
+    old.forEach((l,i)=>{if(!targets.includes(i))replaced.delete(l)});
+    const keep=state.layers.filter(l=>!replaced.has(l));
+    if(keep.length+targets.length>MAX_IMAGES){
+      message.textContent='사진과 글씨를 합쳐 최대 8개예요. 쓰지 않는 사진을 먼저 빼 주세요.';return;
+    }
+    imageBatchLoading=true;root.inert=true;message.textContent='글씨를 맞추고 있어요.';
+    try{
+      const labels=await Promise.all(targets.map(i=>makeLabel(i,data)));
+      syncActiveLayer();captureUndo();
+      const ids={};
+      old.forEach((l,i)=>{if(l)ids[i]=l.id});
+      targets.forEach((i,k)=>{ids[i]=labels[k].id;locked.add(i)});
+      state.activeLayerIndex=-1;state.layers=keep.concat(labels);state.circleAssignments=ids;
+      activateLayer(keep.length);
+    }catch(e){message.textContent='글씨를 만들지 못했어요. 문구를 확인해 주세요.';return}
+    finally{imageBatchLoading=false;root.inert=false}
+    show(3);notice('띠지 '+targets.length+'개에 글씨를 넣었어요. 문구를 다시 열어 변경할 수 있어요.');
+  }
   function photoTools() {
     const count=state.layers.length;
     const cells=getTemplateCells();
@@ -200,6 +280,7 @@
     let html=act('back','← 크기 다시 보기','minor')+'<h2 tabindex="-1">'+kinds[choice][0]+'</h2><p>'+spec(choice)+'</p>';
     if(count<cap())html+=act('add',count?'사진 더 넣기':'사진 선택하기',count?'wide':'primary wide');
     html+='<input type="file" id="csFiles" hidden multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"><small>'+photoLimitHint()+'</small>';
+    html+=textPanel();
     if(!count){
       tools.innerHTML=html+'<p>'+(multi?'여러 장을 고르면 순서대로 나눠 넣어요. 사진 한 장은 모든 칸에 들어갑니다.':'사진을 넣은 뒤 위치와 크기를 조절할 수 있어요.')+'</p>';
       return;
@@ -219,6 +300,18 @@
     }
     html+='<button type="button" id="csIssue" data-act="issue" hidden></button><div id="csCheck" class="ready"></div><div class="bar">'+act('save','편집본 저장')+act('finish','완성본 확인 →','primary')+'</div>';
     tools.innerHTML=html;
+    if(isKit()){
+      const t=state.layers[state.activeLayerIndex];
+      const where=elCake('csTextWhere');
+      if(t?.stripText&&!kitCells().filter(c=>c.shape==='rectangle').every((_,i)=>{
+        const saved=getCircleLayer(i+(choice==='mix'?1:0))?.stripText;
+        return saved?.value===t.stripText.value&&saved.color===t.stripText.color&&saved.face===t.stripText.face;
+      })){
+        const i=cells.findIndex((c,i)=>c.shape==='rectangle'&&getCircleLayer(i)===t);
+        if(i>=0)where.value=String(i);
+      }
+      readText();
+    }
     tools.querySelectorAll('[data-layer] canvas').forEach((c,i)=>{
       const layer=state.layers[i], image=layer.previewImage||layer.image;
       const f=100/Math.max(layer.imageWidth,layer.imageHeight);
@@ -235,7 +328,7 @@
       '<small>편집본(.cake)은 원본 사진을 포함해요. 파일을 받는 것만으로는 제작 요청이 접수되지 않아요.</small>'+
       '<div class="tile"><h2>케익살롱에 맡기기</h2><p>이미 주문하셨다면 주문번호와 수령인명을 준비하세요. 전송 전 확인을 거치며 결제는 별도예요.</p>'+
       (unused?'<p>사용하지 않은 사진 '+unused+'장도 포함돼요. 필요 없다면 먼저 빼 주세요.</p>':'')+
-      '<p>주문 규격과 위 크기를 비교해 주세요. 전송할 원본 사진 '+state.layers.length+'장</p><ol id="csReview"></ol>'+
+      '<p>주문 규격과 위 크기를 비교해 주세요. 전송할 사진과 글씨 파일 '+state.layers.length+'장</p><ol id="csReview"></ol>'+
       '<small>사진을 빼려면 목록에서 선택하세요. 24MiB를 넘으면 편집본을 저장하고 사진 용량을 줄여 주세요.</small>'+
       act('order','주문 · 제작 요청','primary wide')+act('consult','주문 전 상담','wide')+'</div>';
     state.layers.forEach((l,i)=>{
@@ -319,11 +412,19 @@
   }
   function removePhoto() {
     const index=state.activeLayerIndex;
+    if(state.template==='mix'&&getCircleLayer(0)===state.layers[index]&&state.layers.some(l=>l.stripText)){
+      notice('윗면은 사진 바꾸기로 교체해 주세요. 띠지 글씨는 유지됩니다.');return;
+    }
     if(index<0||!confirm('선택한 사진을 빼고 남은 사진을 다시 배치할까요?'))return;
     syncActiveLayer();
     state.layers.splice(index,1);
     state.activeLayerIndex=-1;
-    locked.clear();distribute();
+    locked.clear();
+    if(isKit())kitCells().forEach((_,i)=>{
+      const kept=state.layers.find(l=>l.id===state.circleAssignments[i]);
+      if(kept?.stripText)locked.add(i);
+    });
+    distribute();
     if(state.layers.length)activateLayer(Math.min(index,state.layers.length-1));
     else {
       Object.assign(state,{image:null,previewImage:null,imageName:'',imageHeight:0,imageWidth:0});
@@ -357,6 +458,7 @@
   }
   const actions={
     back:()=>show(step-1), apply:applyChoice, add:()=>elCake('csFiles').click(),
+    letter:applyText,
     issue:()=>{
       const i=Number(elCake('csIssue').dataset.index);
       if(i<0)return;
@@ -381,7 +483,14 @@
     notice('');
     if(d.kind){choice=d.kind;show(2)}
     else if(d.qty){qty=Number(d.qty);sizeTools();elCake('csD0').focus({preventScroll:true})}
-    else if(d.layer!==undefined){activateLayer(Number(d.layer));render()}
+    else if(d.layer!==undefined){
+      activateLayer(Number(d.layer));render();
+      const l=state.layers[state.activeLayerIndex];
+      if(isKit()&&l?.stripText){
+        const i=kitCells().findIndex((c,i)=>c.shape==='rectangle'&&getCircleLayer(i)===l);
+        if(i>=0){elCake('csTextWhere').value=String(i);readText();elCake('csLetter').open=true}
+      }
+    }
     else if(d.cell!==undefined){
       state.circleAssignments[d.cell]=state.layers[state.activeLayerIndex].id;
       locked.add(Number(d.cell));render();
@@ -397,6 +506,7 @@
     }
   });
   root.addEventListener('change',e=>{
+    if(e.target.id==='csTextWhere')readText();
     if(e.target.id==='csReplace')void replacePhoto(e.target.files[0]);
     if(e.target.id==='csFiles'){
       const files=Array.from(e.target.files);
@@ -412,7 +522,12 @@
   new MutationObserver(syncResume).observe(elCake('resumeCake'),{attributes:true,attributeFilter:['hidden']});
   syncResume();
   new MutationObserver(()=>notice(elCake('cakeStatus').textContent)).observe(elCake('cakeStatus'),{childList:true});
-  root.addEventListener('cs:loaded',classic);
+  root.addEventListener('cs:loaded',()=>{
+    if(!isKit()||!state.layers.some(l=>l.stripText)||location.hash.startsWith('#receipt-'))return classic();
+    choice=state.template;applied=choice+'-';locked.clear();
+    kitCells().forEach((_,i)=>{if(getCircleLayer(i)?.stripText)locked.add(i)});
+    root.hidden=false;document.body.classList.add('cs-guided');show(3);
+  });
   root.addEventListener('cs:render',updateControls);
   elCake('csCards').innerHTML=Object.entries(kinds).map(([k,[name,desc]])=>
     '<button data-kind="'+k+'" aria-label="'+name+'">'+sheet(k,true)+'<b>'+name+'</b><small>'+desc+'</small></button>').join('');

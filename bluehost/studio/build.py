@@ -34,6 +34,13 @@ change('edit.setAttribute("aria-label", \x60원형','edit.setAttribute("aria-lab
 change('row.append(label, edit);','row.append(label, edit); if(isKit()){list.append(row);return;}')
 change('announce(\x60원형 $'+'{index + 1}에','announce(isKit()?kitLabel(index)+" 이미지 변경":\x60원형 $'+'{index + 1}에')
 change('announce(\x60원형 $'+'{index + 1}의','announce(isKit()?kitLabel(index)+" 이미지 조정":\x60원형 $'+'{index + 1}의')
+# Keep saved and explicitly assigned cells intact in the classic Free view.
+change('return explicit || state.layers[cellIndex % state.layers.length] || null;', '''if (!explicit && state.template==="mix" && state.layers.length>1 &&
+          cellIndex>=state.layers.length && state.layers.every(layer=>layer.autoStrip)) {
+        const top=state.circleAssignments[0]||state.layers[0].id;
+        return [...state.layers].reverse().find(layer=>layer.id!==top);
+      }
+      return explicit || state.layers[cellIndex % state.layers.length] || null;''')
 change('function getTemplateCells() {','function getTemplateCells() {\n      if(isKit())return kitCells();')
 change('function getTargetSizePx() {','function getTargetSizePx() {\n      if(isKit()){const c=kitCells().find((v,i)=>getCircleLayer(i)===state.layers[state.activeLayerIndex])||kitCells()[0];return {width:mmToPx(c.width+6),height:mmToPx(c.height+6)}}')
 change('if (!layers.length) {','if(isKit()){paintKit(targetContext,guides,preview);} else if (!layers.length) {')
@@ -145,6 +152,7 @@ for axis in 'xy':
     part = f'state.offset{axis.upper()}mm += pxToMm(point.{axis} - lastPointer.{axis});'
     change(part, part[:-1]+' / dragScale;')
 change('        canvas.dataset.dragging = "false";','        dragScale = 1;\n        canvas.dataset.dragging = "false";')
+change('          imageHeight: decodedHeight,','          imageHeight: decodedHeight, autoStrip: true,')
 change('async function loadSelectedImage(file) {','async function loadSelectedImage(file, replaceAt = -1) {')
 change('if (state.layers.length >= MAX_IMAGES) throw new Error(', 'if (replaceAt < 0 && state.layers.length >= MAX_IMAGES) throw new Error(')
 change('state.layers.push(layer); window.studioActivity("images");\n        activateLayer(state.layers.length - 1);',

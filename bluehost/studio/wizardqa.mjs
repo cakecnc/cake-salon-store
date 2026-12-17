@@ -138,7 +138,125 @@ try{
     assert.equal((await view()).cells.length,n);assert.deepEqual((await view()).counts,Array(n).fill(1));
     await act('finish');await p.locator('[data-act=order]').waitFor();
   }
-  assert.equal(submits,1);assert.deepEqual(errors,[]);console.log('PASS six layouts, limits, 320/390/desktop widths');
+  // Two-colour test art makes orientation observable in the actual canvas and PNG.
+  const files=(await p.evaluate(()=>[[920,240],[240,920],[480,480]].map(([w,h])=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='blue';ctx.fillRect(w/2,0,w/2,h);
+    return c.toDataURL().split(',')[1];
+  }))).map((data,i)=>({name:'axis'+i+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')}));
+  const axis=async(png=null)=>p.evaluate(async png=>{
+    let canvas=document.querySelector('#designCanvas');
+    if(png){
+      const img=new Image();img.src=png;await img.decode();
+      canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+      canvas.getContext('2d').drawImage(img,0,0);
+    }
+    const ctx=canvas.getContext('2d');
+    const sample=(x,y)=>{
+      const [r,g,b]=ctx.getImageData(Math.round(x*canvas.width/210),Math.round(y*canvas.height/297),1,1).data;
+      return r>220&&b<35?'R':b>220&&r<35?'B':'?';
+    };
+    return window.cncEditorAdapter.getTemplateCells().map(c=>[
+      sample(c.x-4,c.y-4),sample(c.x+4,c.y-4),sample(c.x-4,c.y+4),sample(c.x+4,c.y+4)
+    ].join(''));
+  },png);
+  const normal='RBRB',cw='RRBB';
+  await start('mix',1280);
+  await p.setInputFiles('#csFiles',files[0]);await p.locator('#csActive').waitFor();
+  assert.deepEqual(await axis(),[normal,cw,normal,normal]);
+  assert.match(await p.innerText('#csUse'),/자동 90°/);
+  await act('right');assert.deepEqual(await axis(),[cw,'BRBR',cw,cw]);
+  await act('left');await p.setInputFiles('#csFiles',files[0]);
+  await p.locator('[data-layer="1"]').waitFor();
+  assert.deepEqual(await slots(),[0,1,1,1]);
+  assert.deepEqual(await axis(),[normal,cw,normal,normal]);
+  await p.setInputFiles('#csFiles',files[1]);await p.locator('[data-layer="2"]').waitFor();
+  assert.deepEqual(await slots(),[0,1,2,2]);
+  assert.deepEqual(await axis(),[normal,cw,cw,cw]);
+  await p.setInputFiles('#csFiles',files[0]);
+  await p.locator('[data-layer="3"]').waitFor();
+  const expected=[normal,cw,cw,normal];
+  assert.deepEqual(await axis(),expected);
+  const saved=p.waitForEvent('download');await act('save');
+  await (await saved).saveAs('tests/axis.cake');
+  const project=JSON.parse(fs.readFileSync('tests/axis.cake','utf8'));
+  assert.deepEqual(project.s.stripTurns,[0,90,90,0]);
+  assert.deepEqual(project.s.layers.map(l=>l.rotation),[0,0,0,0]);
+  await act('finish');const axisPng=p.waitForEvent('download');await act('png');
+  await (await axisPng).saveAs('tests/axis.png');
+  assert.deepEqual(await axis('data:image/png;base64,'+fs.readFileSync('tests/axis.png').toString('base64')),expected);
+  await p.reload();await p.locator('#csOpen').waitFor();await p.setInputFiles('#cakeFile','tests/axis.cake');
+  await p.locator('body.cs-guided').waitFor({state:'detached'});assert.deepEqual(await axis(),expected);
+  delete project.s.stripTurns;for(const l of project.s.layers)delete l.autoStrip;
+  await p.reload();await p.locator('#csOpen').waitFor();
+  await p.setInputFiles('#cakeFile',{name:'legacy.cake',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await p.locator('body.cs-guided').waitFor({state:'detached'});
+  assert.deepEqual(await axis(),Array(4).fill(normal));
+  await start('strip',390);await p.setInputFiles('#csFiles',files);await p.locator('[data-layer="2"]').waitFor();
+  assert.deepEqual(await axis(),[cw,normal,normal]);
+  await click('[data-layer="0"]');await p.setInputFiles('#csReplace',files[1]);
+  await p.waitForFunction(()=>window.cncEditorAdapter.state.layers[0].imageName==='axis1.png');
+  assert.deepEqual(await axis(),Array(3).fill(normal));await widthOK();
+  console.log('PASS strip axes, unchanged circle, manual rotation, replacement, PNG, current and legacy projects');
+  // Text-only strips, mixed order, individual replacement and restoration.
+  const writeText=async(where,value)=>{
+    if(!await p.locator('#csLetter').evaluate(t=>t.open))await click('#csLetter summary');
+    await p.selectOption('#csTextWhere',where);await p.fill('#csText',value);
+    await act('letter');
+    await p.waitForFunction(()=>document.querySelector('#csNotice').textContent.includes('글씨를 넣었어요'));
+    await widthOK();
+  };
+  await start('strip',390);await writeText('all','생일 축하해요');
+  assert.deepEqual((await view()).counts,[1,1,1]);
+  const letters=()=>p.evaluate(()=>{
+    const a=window.cncEditorAdapter;
+    return a.getTemplateCells().map((_,i)=>a.getCircleLayer(i)?.stripText?.value||null);
+  });
+  assert.deepEqual(await letters(),Array(3).fill('생일 축하해요'));
+  await writeText('1','Happy Birthday');
+  assert.deepEqual(await letters(),['생일 축하해요','Happy Birthday','생일 축하해요']);
+  await act('finish');await p.locator('[data-act=order]').waitFor();
+  await start('mix',1280);await add(0,1);
+  await writeText('all','축하합니다');
+  assert.deepEqual(await letters(),[null,'축하합니다','축하합니다','축하합니다']);
+  await writeText('3','마지막 띠');
+  const textSave=p.waitForEvent('download');await act('save');
+  await (await textSave).saveAs('tests/text.cake');
+  const expectedText=await snapshot();
+  await p.reload();await p.locator('#csOpen').waitFor();
+  await p.setInputFiles('#cakeFile','tests/text.cake');await p.locator('#csLetter').waitFor();
+  assert.ok(await snapshot()===expectedText);
+  assert.deepEqual(await letters(),[null,'축하합니다','축하합니다','마지막 띠']);
+  await click('#csLetter summary');await p.selectOption('#csTextWhere','3');
+  assert.equal(await p.inputValue('#csText'),'마지막 띠');
+  await writeText('3','다시 편집');assert.deepEqual(await letters(),[null,'축하합니다','축하합니다','다시 편집']);
+  await p.screenshot({path:'tests/text.png',fullPage:true});
+  await act('finish');await act('order');
+  await p.fill('[name=recipient]','검증용');await p.fill('[name=orderNo]','TEXT-TEST');await p.check('[name=consent]');await click('#cakeGo');
+  await p.getByText(/접수 완료 · CS-TEST-001/).waitFor();
+  assert.deepEqual(post.project.s.stripTurns,[0,90,0,0]);
+  assert.equal(post.project.s.layers.length,4);
+  const shapes=await p.evaluate(async data=>{
+    const im=new Image();im.src=data;await im.decode();
+    const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+    const ctx=c.getContext('2d');ctx.drawImage(im,0,0);
+    return window.cncEditorAdapter.getTemplateCells().slice(1).map(cell=>{
+      const w=Math.floor(cell.width*c.width/210),h=Math.floor(cell.height*c.height/297);
+      const d=ctx.getImageData(cell.x*c.width/210-w/2,cell.y*c.height/297-h/2,w,h).data;
+      let left=w,top=h,right=0,bottom=0;
+      for(let i=0;i<w*h;i++)if(d[i*4+3]>128&&d[i*4+1]<100){
+        const x=i%w,y=Math.floor(i/w);
+        left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+      }
+      return [right-left,bottom-top];
+    });
+  },post.png);
+  assert.ok(shapes.every(([w,h],i)=>w>0&&h>0&&(i===0?h>w*2:w>h*2)));
+  console.log('Production PNG ink bounds',shapes);
+  fs.writeFileSync('tests/textorder.json',JSON.stringify(post));
+  console.log('PASS editable Korean and Latin text, photo isolation, saved pixels and submission');
+  assert.equal(submits,2);assert.deepEqual(errors,[]);console.log('PASS six layouts, limits, 320/390/desktop widths');
 }catch(e){
   console.log(await p.locator('#csNotice').textContent({timeout:500}).catch(()=>''),errors);
   throw e;

@@ -41,7 +41,9 @@ function proCopy(p){
  const images=s.layers.map(l=>({data:l.data,name:l.imageName.slice(0,160)})),slots=j.cells.map((_,i)=>{let k=s.layers.findIndex(l=>l.id===s.circleAssignments[i]);return k<0?i%images.length:k});
  const transforms=j.cells.map((c,i)=>{
   const l=s.layers[slots[i]],extra=2*(j.bleed??3);
-  return {fit:l.fitMode==='fit'?'contain':'cover',imageRotation:(l.rotation+360)%360,imageScaleX:l.zoom*100,imageScaleY:l.zoom*100,imageLock:true,imageOffsetX:l.offsetXmm*100/(c.width+extra),imageOffsetY:l.offsetYmm*100/(c.height+extra)}
+  const turn=(s.template==='strip'||s.template==='mix') && c.shape==='rectangle' &&
+    Array.isArray(s.stripTurns) && s.stripTurns[i]===90 ? 90 : 0;
+  return {fit:l.fitMode==='fit'?'contain':'cover',imageRotation:(l.rotation+turn+360)%360,imageScaleX:l.zoom*100,imageScaleY:l.zoom*100,imageLock:true,imageOffsetX:l.offsetXmm*100/(c.width+extra),imageOffsetY:l.offsetYmm*100/(c.height+extra)}
  });
  if(transforms.some(t=>t.imageRotation%90||t.imageScaleX<10||t.imageScaleX>300||Math.abs(t.imageOffsetX)>100||Math.abs(t.imageOffsetY)>100))return;
  return {format:'cake-salon-pro',version:6,options:one?{paper:'A4',orientation:s.orientation,style:'circle',width:130,height:130,radius:0,count:1,gap:0}:proJigs.fixedJigOptions(id),cells:j.cells.map(c=>({...c,rotation:0})),design:{...transforms[0],background:'#ffffff',text:'',textColor:'#000000',textSize:6,textY:50},imageData:null,images,imageSlots:slots,imageTransforms:transforms,production:{batchNames:[],showSafeArea:true,safeInset:2},workspace:{recipient:p.recipient||'',fill:'off'}}

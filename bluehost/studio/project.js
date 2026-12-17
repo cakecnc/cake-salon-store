@@ -14,7 +14,12 @@ function cakeName(){return 'CakeSalon_'+(isKit()?state.template:state.template==
 function packCake(){
  const s=studioSnapshot();
  if(!s.layers.length||imageBatchLoading)throw Error('사진을 먼저 추가하고 불러오기가 끝날 때까지 기다려 주세요.');
- s.layers=s.layers.map(({id,imageName,fitMode,zoom,rotation,offsetXmm,offsetYmm,originalFile})=>({id,imageName,fitMode,zoom,rotation,offsetXmm,offsetYmm,originalFile}));
+ if(isKit())s.stripTurns=kitCells().map((cell,i)=>{
+  const layer=getCircleLayer(i);
+  s.circleAssignments[i]=layer.id;
+  return stripTurn(layer,cell);
+ });
+ s.layers=s.layers.map(({id,imageName,fitMode,zoom,rotation,offsetXmm,offsetYmm,originalFile,autoStrip,stripText})=>({id,imageName,fitMode,zoom,rotation,offsetXmm,offsetYmm,originalFile,autoStrip,stripText}));
  return {format:'cake-salon-free',version:1,s,background:elCake('ccwBackground').value,recipient:elCake('ccwRecipient').value,created:Date.now(),spec:getTemplateLabel()};
 }
 async function serializeCake(p){
@@ -64,7 +69,14 @@ async function loadCake(raw){
   const h=preflightImageDimensions(await f.arrayBuffer());checkCake(h.type===f.type);
   const url=URL.createObjectURL(f),image=new Image();try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
   const w=image.naturalWidth,bh=image.naturalHeight;checkCake(w*bh<=MAX_IMAGE_PIXELS);
-  s.layers.push({id:l.id,image,originalFile:f,previewImage:createWorkingPreview(image,w,bh),imageWidth:w,imageHeight:bh,imageName:l.imageName,fitMode:l.fitMode,zoom:l.zoom,rotation:l.rotation,offsetXmm:l.offsetXmm,offsetYmm:l.offsetYmm})
+  let stripText;
+  if(l.stripText!=null){
+   const {value,color,face}=l.stripText;
+   checkCake(typeof value==='string'&&value.length<=50&&value.trim()&&/^#[0-9a-f]{6}$/i.test(color)&&
+     typeof color==='string'&&['sans','serif'].includes(face));
+   stripText={value,color,face};
+  }
+  s.layers.push({stripText,id:l.id,image,originalFile:f,previewImage:createWorkingPreview(image,w,bh),imageWidth:w,imageHeight:bh,autoStrip:l.autoStrip===true,imageName:l.imageName,fitMode:l.fitMode,zoom:l.zoom,rotation:l.rotation,offsetXmm:l.offsetXmm,offsetYmm:l.offsetYmm})
  }
  for(const [k,v] of Object.entries(t.circleAssignments||{}))if(/^\d{1,3}$/.test(k)&&ids.has(v))s.circleAssignments[k]=v;
  if(state.layers.length&&!confirm('현재 편집을 불러온 파일로 바꿀까요? 저장하지 않은 변경 사항은 사라집니다.'))return;
