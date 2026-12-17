@@ -20,7 +20,7 @@ function packCake(){
   return stripTurn(layer,cell);
  });
  s.layers=s.layers.map(({id,imageName,fitMode,zoom,rotation,offsetXmm,offsetYmm,originalFile,autoStrip,stripText})=>({id,imageName,fitMode,zoom,rotation,offsetXmm,offsetYmm,originalFile,autoStrip,stripText}));
- return {format:'cake-salon-free',version:1,s,background:elCake('ccwBackground').value,recipient:elCake('ccwRecipient').value,created:Date.now(),spec:getTemplateLabel()};
+ return {format:'cake-salon-free',version:1,s,background:elCake('ccwBackground').value,recipient:elCake('ccwRecipient').value,orderer:elCake('ccwOrderer').value,created:Date.now(),spec:getTemplateLabel()};
 }
 async function serializeCake(p){
  const layers=await Promise.all(p.s.layers.map(async({originalFile,...l})=>({...l,data:await dataFor(originalFile)})));
@@ -54,6 +54,7 @@ async function loadCake(raw){
  checkCake(Array.isArray(t.circleDiametersMm)&&t.circleDiametersMm.length<=MAX_CUSTOM_CIRCLES&&t.circleDiametersMm.every(d=>num(d,5,293)));
  checkCake(t.template!=='circle'||t.circleLayoutMode!=='standard'||[35,55].includes(t.circleDiameterMm)&&t.orientation==='portrait');
  checkCake(['color','edge','off'].includes(raw.background)&&typeof raw.recipient==='string'&&raw.recipient.length<=32);
+ checkCake(raw.orderer===undefined||(typeof raw.orderer==='string'&&raw.orderer.length<=32));
  const s={pageSize:'A4',orientation:t.orientation,template:t.template,circleDiameterMm:t.circleDiameterMm,circleLayoutMode:t.circleLayoutMode,circleCount:t.circleCount,circleDiametersMm:t.circleDiametersMm,circlePresetId:t.circlePresetId,showSafeArea:t.showSafeArea===true,showScaleBar:t.showScaleBar===true,freeCircleLimitAccepted:t.freeCircleLimitAccepted===true,activeLayerIndex:Number.isInteger(t.activeLayerIndex)?t.activeLayerIndex:0,circleAssignments:{},layers:[]};
  const ids=new Set();let maxId=0;
  for(const l of t.layers){
@@ -80,8 +81,8 @@ async function loadCake(raw){
  }
  for(const [k,v] of Object.entries(t.circleAssignments||{}))if(/^\d{1,3}$/.test(k)&&ids.has(v))s.circleAssignments[k]=v;
  if(state.layers.length&&!confirm('현재 편집을 불러온 파일로 바꿀까요? 저장하지 않은 변경 사항은 사라집니다.'))return;
- const old=studioSnapshot(),name=elCake('ccwRecipient'),mode=elCake('ccwBackground'),prev=[name.value,mode.value];
- try{name.value=raw.recipient;mode.value=raw.background;restoreSnapshot(s)}catch(e){[name.value,mode.value]=prev;restoreSnapshot(old);throw e}
+ const old=studioSnapshot(),name=elCake('ccwRecipient'),mode=elCake('ccwBackground'),buyer=elCake('ccwOrderer'),prev=[name.value,mode.value,buyer.value];
+ try{buyer.value=raw.orderer||'';name.value=raw.recipient;mode.value=raw.background;restoreSnapshot(s)}catch(e){[name.value,mode.value,buyer.value]=prev;restoreSnapshot(old);throw e}
  nextImageId=Math.max(nextImageId,maxId+1);undoHistory.length=0;undoButton.disabled=true;
  fileMeta.dataset.cakeReload='yes';fileMeta.textContent=s.layers.length+'장 · '+getTemplateLabel();noteCake('편집본을 열었습니다.');if(matchMedia('(max-width:760px)').matches)setMobileStep(2)
  }finally{openingCake=false}
@@ -122,26 +123,49 @@ if(/^#receipt-CS-[A-F0-9]{16}$/.test(location.hash)){
  window.addEventListener('load',async()=>{try{const r=await cakeApi('get',{id:location.hash.slice(9)});await loadCake(r.project);noteCake('접수 원본을 열었습니다. 변경본은 별도 파일로 저장하세요.')}catch(e){noteCake('접수 원본을 열 수 없습니다. 관리자 계정과 접수 상태를 확인하세요.')}})
 }
 let submission=null,sending=false;
+// Keep shipping names off the user's local design. Only the production copy is labelled.
+function productionCopy(job,fields){
+ if(fields.kind!=='order')return job;
+ if(!window.cncOfficeTools)throw Error('이름 표시 기능을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+ const receiver=elCake('ccwRecipient'),buyer=elCake('ccwOrderer');
+ const old=[receiver.value,buyer.value];
+ try{
+  receiver.value=fields.recipient.trim();buyer.value=fields.orderer.trim();
+  const page=createOutputCanvas();
+  return {page,p:{...job.p,recipient:receiver.value,orderer:buyer.value,preview:smallView(page)}};
+ }finally{[receiver.value,buyer.value]=old}
+}
 elCake('submitCake').onclick=()=>{
  render();if(!outputIsReady())return;
  try{const page=createOutputCanvas(),p=packCake();p.preview=smallView(page);
+ cakeForm.elements.recipient.value=p.recipient;
+ cakeForm.elements.orderer.value=p.orderer||'';
+ cakeForm.elements.kind.onchange();
  submission={id:crypto.randomUUID(),p,page};elCake('cakeView').src=p.preview;elCake('cakeSpec').textContent=p.spec;
  elCake('cakeFields').hidden=elCake('cakeGo').hidden=false;elCake('cakeTalk').hidden=true;elCake('cakeResult').textContent='';cakeForm.elements.consent.checked=false;dlgCake.showModal()
  }catch(e){noteCake(e.message)}
 };
-cakeForm.elements.kind.onchange=()=>cakeForm.elements.orderNo.required=cakeForm.elements.kind.value==='order';
+cakeForm.elements.kind.onchange=()=>{
+ const order=cakeForm.elements.kind.value==='order';
+ cakeForm.elements.orderNo.required=order;
+ cakeForm.elements.orderer.disabled=!order;
+ elCake('orderNames').hidden=!order;
+};
 elCake('cakeClose').onclick=()=>{if(!sending)dlgCake.close()};dlgCake.oncancel=e=>{if(sending)e.preventDefault()};dlgCake.onclose=()=>submission=null;
 cakeForm.onsubmit=async e=>{
  e.preventDefault();if(sending||!submission)return;sending=true;
  const go=elCake('cakeGo'),out=elCake('cakeResult');go.disabled=true;out.textContent='전송 중…';
+ let started=false;
  try{
  const fields=Object.fromEntries(new FormData(cakeForm));
- const p=await serializeCake(submission.p),png=await cakeData(await canvasBlob(submission.page));
+ const copy=productionCopy(submission,fields);
+ const p=await serializeCake(copy.p),png=await cakeData(await canvasBlob(copy.page));
+ started=true;
  const res=await cakeApi('submit',{id:submission.id,fields,project:p,png});
  if(!res.id)throw Error('접수 확인이 필요합니다.');
  elCake('cakeFields').hidden=go.hidden=true;elCake('cakeTalk').hidden=false;
  out.textContent='접수 완료 · '+res.id+'\n접수번호를 보관하세요. 결제나 인쇄는 진행되지 않았습니다.';
  submission=null
- }catch(err){out.textContent=err.message+' 전송이 불확실하면 같은 창에서 재확인하세요.'}
+ }catch(err){out.textContent=err.message+(started?' 전송이 불확실하면 같은 창에서 재확인하세요.':' 전송 전입니다.')}
  finally{go.disabled=false;sending=false}
 };

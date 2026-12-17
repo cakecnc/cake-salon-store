@@ -97,12 +97,45 @@ sub('selected=0;production.batchNames=[];dirty=false;syncProductionUI();optionsU
       current.cells.forEach((_,i)=>{if(stripAt(i)&&slotPhoto(i))imageTransforms[i]=stripFit(i,slotPhoto(i));});
     }
     optionsUI();''')
+sub('function draw(target,output=false){', (here.parent/'cut-arcs.js').read_text()+
+    '\nfunction draw(target,output=false){')
+sub(' drawWorkspaceRecipient(ctx);if(output)', ' drawCutArcs(ctx,jig,1,feedY());drawWorkspaceRecipient(ctx);if(output)')
+sub("return {recipient:'',fill:'off'", "return {recipient:'',orderer:'',fill:'off'")
+sub("typeof v.recipient!=='string'", """(v.orderer!==undefined && (typeof v.orderer!=='string' || Array.from(v.orderer).length>32)) ||
+    typeof v.recipient!=='string'""")
+sub("return {recipient:v.recipient.normalize", "return {orderer:(v.orderer||'').normalize('NFC').trim(),recipient:v.recipient.normalize")
+sub("validateWorkspace({recipient:$('workspaceRecipient')", "validateWorkspace({orderer:$('workspaceOrderer')?.value||'',recipient:$('workspaceRecipient')")
+sub("$('workspaceRecipient').value=v.recipient;", """$('workspaceRecipient').value=v.recipient;
+ if($('workspaceOrderer'))$('workspaceOrderer').value=v.orderer||'';""")
+sub("['workspaceRecipient','workspaceFill'])$(id).addEventListener(id==='workspaceRecipient'?",
+    "['workspaceRecipient','workspaceOrderer','workspaceFill'])$(id)?.addEventListener(id!=='workspaceFill'?")
+sub('const name=workspaceValues().recipient;if(!name)return null;', '''const {recipient,orderer}=workspaceValues();
+ const name=printNameText(recipient,orderer);if(!name)return null;''')
+start=s.index(' const data=new Float32Array(rows)',s.index('function workspaceLabel()'))
+end=s.index('function workspacePreflight()',start)
+s=s[:start]+''' return rightLabelBox(rust,rows,current.pageWidth,current.pageHeight,name);
+}
+'''+s[end:]
+start=s.index(' const recipient=workspaceValues().recipient;',s.index('function drawWorkspaceRecipient'))
+end=s.index('const [x,y,w,,font,line]=workspaceLabel()',start)
+s=s[:start]+''' try{
+ const {recipient,orderer}=workspaceValues(), text=printNameText(recipient,orderer);
+ const hint=$('recipientPreview');
+ hint.textContent=[recipient && '수령인: '+recipient,orderer && '주문자: '+orderer].filter(Boolean).join(' · ');
+ hint.hidden=!text;if(!text)return;
+ '''+s[end:]
+sub('Array.from(workspaceValues().recipient).forEach','Array.from(text).forEach')
 source[file] = s
 
 file = 'index.html'
 s = source[file]
 sub('workspace.css?v=2026111503','workspace.css?v=20261218strip')
-sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218strip')
+sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218marks')
+sub('수령인과 원형 배경','수령인·주문자와 원형 배경')
+sub('이미지와 입력한 수령인 이름이 포함됩니다.', '이미지와 입력한 수령인명·주문자명이 포함됩니다.')
+sub('배송정보에서 확인한 수령인<input id="workspaceRecipient"', '<span>수령인명</span><input id="workspaceRecipient"')
+sub('오른쪽 상단에 세로로 표시"></label>', '''오른쪽 위 세로 표기"></label>
+<label>주문자명 (선택)<input id="workspaceOrderer" maxlength="32" autocomplete="off" placeholder="수령인 아래에 표시"></label>''')
 sub('<details class="setup-details" open><summary>용지·도형 규격</summary>','<div class="setup-details">')
 sub('</details></details><p id="status"', '</details></div><p id="status"')
 sub('<details class="bottom-panel"', '<section class="bottom-panel"')

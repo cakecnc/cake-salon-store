@@ -46,7 +46,7 @@ function proCopy(p){
   return {fit:l.fitMode==='fit'?'contain':'cover',imageRotation:(l.rotation+turn+360)%360,imageScaleX:l.zoom*100,imageScaleY:l.zoom*100,imageLock:true,imageOffsetX:l.offsetXmm*100/(c.width+extra),imageOffsetY:l.offsetYmm*100/(c.height+extra)}
  });
  if(transforms.some(t=>t.imageRotation%90||t.imageScaleX<10||t.imageScaleX>300||Math.abs(t.imageOffsetX)>100||Math.abs(t.imageOffsetY)>100))return;
- return {format:'cake-salon-pro',version:6,options:one?{paper:'A4',orientation:s.orientation,style:'circle',width:130,height:130,radius:0,count:1,gap:0}:proJigs.fixedJigOptions(id),cells:j.cells.map(c=>({...c,rotation:0})),design:{...transforms[0],background:'#ffffff',text:'',textColor:'#000000',textSize:6,textY:50},imageData:null,images,imageSlots:slots,imageTransforms:transforms,production:{batchNames:[],showSafeArea:true,safeInset:2},workspace:{recipient:p.recipient||'',fill:'off'}}
+ return {format:'cake-salon-pro',version:6,options:one?{paper:'A4',orientation:s.orientation,style:'circle',width:130,height:130,radius:0,count:1,gap:0}:proJigs.fixedJigOptions(id),cells:j.cells.map(c=>({...c,rotation:0})),design:{...transforms[0],background:'#ffffff',text:'',textColor:'#000000',textSize:6,textY:50},imageData:null,images,imageSlots:slots,imageTransforms:transforms,production:{batchNames:[],showSafeArea:true,safeInset:2},workspace:{recipient:p.recipient||'',orderer:p.orderer||'',fill:'off'}}
 }
 async function sheet(row){
  const m=row.meta,c=document.createElement('canvas');c.width=1240;c.height=1754;

@@ -45,6 +45,40 @@ change('function getTemplateCells() {','function getTemplateCells() {\n      if(
 change('function getTargetSizePx() {','function getTargetSizePx() {\n      if(isKit()){const c=kitCells().find((v,i)=>getCircleLayer(i)===state.layers[state.activeLayerIndex])||kitCells()[0];return {width:mmToPx(c.width+6),height:mmToPx(c.height+6)}}')
 change('if (!layers.length) {','if(isKit()){paintKit(targetContext,guides,preview);} else if (!layers.length) {')
 change('if (guides && state.showSafeArea) {','if (!isKit() && guides && state.showSafeArea) {')
+# Keep the label engine and form in the same versioned private document.
+marks = Path('../cut-arcs.js').read_text()
+change('function renderArtwork(targetCanvas, options = {}) {',
+       marks+'\n    function renderArtwork(targetCanvas, options = {}) {')
+change('window.cncOfficeTools?.drawRecipient(targetContext);', '''if (layers.length) {
+        const jig = state.template === 'mix' ? kit() : isStandardCircleJig()
+          ? cakeJigs.getFixedJig('round-'+state.circleDiameterMm+'-a4') : null;
+        drawCutArcs(targetContext, jig, mmToPx(1));
+      }
+      window.cncOfficeTools?.drawRecipient(targetContext);''')
+change('주문 편집 · 수령인 저장','주문 편집 · 오른쪽 위 세로 표기')
+change('이름 입력 시 오른쪽 상단 세로 표기"></div>', '''수령인명"></div>
+            <div class="field"><label for="ccwOrderer">주문자명 (선택)</label><input id="ccwOrderer" type="text" maxlength="32" autocomplete="off" placeholder="수령인 아래에 표시"></div>''')
+office = original(src.parent/'tests/office-tools.js','545f0e0f80074ef75dee406bf6ce2c66675761cb8208846391c68b6934b2e033')
+def patch_office(a,b):
+ global office
+ assert office.count(a)==1,a
+ office=office.replace(a,b)
+patch_office("from './circle-fill-engine.js", "from '/designer/circle-fill-engine.js")
+office=office[:office.index('function labelBox()')] + '''const orderer=document.getElementById('ccwOrderer');
+const label=()=>printNameText(name(),orderer.value);
+function labelBox() {
+  filename('');
+  const page=adapter.getPageSize();
+  return rightLabelBox(rust,obstacles(),page.width,page.height,label());
+}
+''' + office[office.index('const tools={'):]
+patch_office('recipientActive:()=>Boolean(name())','recipientActive:()=>Boolean(name() || orderer.value.trim())')
+patch_office('if(name()){try{labelBox();','if(tools.recipientActive()){try{labelBox();')
+patch_office('if(!name())return;', 'if(!tools.recipientActive())return;')
+patch_office('Array.from(name()).forEach','Array.from(label()).forEach')
+patch_office("ui.name.addEventListener('input'", "for (const field of [ui.name,orderer]) field.addEventListener('input'")
+patch_office('수령인 이름은 이 작업에서만 사용합니다.', '수령인·주문자 순서로 인쇄하며 같은 이름은 한 번만 표시합니다.')
+change('type="module" src="/designer/office-tools.js?v=20261115a"></script>', 'type="module">\n'+office+'\n</script>')
 change('if (scaleBar) drawScaleBar','if (scaleBar && !isKit()) drawScaleBar')
 change('repeatLabel.textContent = state.template','repeatLabel.textContent = isKit()?kit().sizeLabel:state.template')
 change('function getTemplateLabel() {','function getTemplateLabel() { if(isKit())return kit().sizeLabel;')
