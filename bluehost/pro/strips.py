@@ -1,0 +1,135 @@
+"""Apply to a disposable copy of the Dec 16 Pro assets, after build.py."""
+from pathlib import Path
+import sys
+from hashlib import sha256
+
+here = Path(__file__).resolve().parent
+root = Path(sys.argv[1]).resolve()
+source = {}
+for line in """54b78b9cf7f66d2e14ed3f49b101872d3ebf12a5aa2f6a5ffd1c370243222050  index.html
+7db012f83a8c696f18b5276ed69cff650e21228a5da20f0084dd983b2536d4f5  workspace.mjs
+43e3fa03fea12cfe9a90498dfb9ff49d1fb7b4edc1ffc9d8c34a82ef1e61ad4b  workspace.css
+25cdb1f52350f128e7f0648c64b9c8c2316b40eff2c624eca02ea047bd65c135  pro-core-20261112j1.mjs
+dbbd8ecbd23008a5be08a90b42b0e56e3455d708f9166fa48762057ea67a79ab  pro-features-20261112j1.mjs""".splitlines():
+    digest, name = line.split()
+    path = root/name
+    if path.is_symlink() or sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError("Unexpected asset " + name)
+    source[name] = path.read_text()
+
+
+def sub(a, b):
+    global s
+    if s.count(a) != 1:
+        raise ValueError("Unexpected anchor " + a[:65])
+    s = s.replace(a, b)
+
+
+file = 'pro-core-20261112j1.mjs'
+s = source[file]
+sub('5,6,7].includes', '5,6,7,8].includes')
+sub('if(input.version===7)', 'let photoCaptions;\n  if(input.version>=7)')
+sub('textSlots=input.textSlots.map(slot=>{', 'const cleanText=slot=>{')
+sub('return {...TEXT_DEFAULTS,...clean};\n    });', """return {...TEXT_DEFAULTS,...clean};
+    };
+    textSlots=input.textSlots.map(cleanText);
+    if(input.version===8){
+      const list=input.photoCaptions;
+      if(!Array.isArray(list)||list.length!==cells.length)throw Error('띠지 문구 수를 확인하세요.');
+      photoCaptions=list.map((caption,i)=>{
+        if(caption===null)return null;
+        if(options.style!=='ribbon'&&!(cells[i].shape==='rectangle'&&
+          ['circle-130-strip-mix','vertical-60x275-3'].includes(options.jigId)))
+          throw Error('띠지 전용 설정입니다.');
+        return cleanText(caption);
+      });
+    }""")
+sub('version:input.version,...', 'version:input.version,...(photoCaptions?{photoCaptions}:{}),...')
+source[file] = s
+
+file = 'pro-features-20261112j1.mjs'
+s = source[file]
+sub('const text=itemText(d.text,i,production.batchNames),maxWidth=', """if(project.photoCaptions?.[i]){
+      if(!d.text.trim()&&!production.batchNames[i])add('strip-empty','error',String(i+1)+'번 띠지 문구를 입력하세요.');
+      if(cell.height>cell.width)cell={...cell,width:cell.height,height:cell.width};
+    }
+    const text=itemText(d.text,i,production.batchNames),maxWidth=""")
+source[file] = s
+
+file = 'workspace.mjs'
+s = source[file]
+sub('let textSlots=[];', 'let textSlots=[];\n'+(here/'strips.js').read_text())
+sub('version:7,textSlots:', '...(photoCaptions.some(Boolean)?{version:8,photoCaptions:[...photoCaptions]}:{version:7}),textSlots:')
+sub('syncDesignControls(p.design);textSlots=p.', 'syncDesignControls(p.design);photoCaptions=p.photoCaptions??[];textSlots=p.')
+sub('function values(){return Object.fromEntries(', """function values(){
+ if(style==='circle'&&!fixedJig())$('height').value=$('width').value;
+ return Object.fromEntries(""")
+sub('function optionsUI(){alignImages();', """function optionsUI(){alignImages();
+ photoCaptions=current.cells.map((_,i)=>stripAt(i)?photoCaptions[i]??null:null);
+ $('width').step=current.options.style==='circle'&&!fixedJig()?'5':'0.5';
+ $('circleStep').hidden=current.options.style!=='circle'||!!fixedJig();
+ $('formatControls').classList.toggle('fixed',!!fixedJig());
+ """)
+sub('textSlots=current.cells.map(()=>lettering(design()));production.batchNames', 'photoCaptions=[];textSlots=current.cells.map(()=>lettering(design()));production.batchNames')
+sub("function imageUI(){", "function imageUI(){syncStripUI();")
+
+sub('historyButtons();syncTextControls();for', 'historyButtons();syncTextControls();if(current)syncStripUI();for')
+sub('photo=slotPhoto(selected);', 'photo=visiblePhoto(selected);')
+sub('if(slotPhoto(hit)&&', 'if(visiblePhoto(hit)&&')
+sub('const cellPhoto=slotPhoto(i);', 'const cellPhoto=visiblePhoto(i);')
+sub('images:current.cells.map((_,i)=>slotPhoto(i))', 'images:current.cells.map((_,i)=>visiblePhoto(i))')
+sub('if(text)drawDesignText(ctx,text,d,c,production.safeInset);','if(text)writeLettering(ctx,text,d,c,i);')
+sub('const showSample=!output &&', 'const showSample=!output && !photoCaptions.some(Boolean) &&')
+sub('function linkedPhotoSlots(){if(', 'function linkedPhotoSlots(){if(stripPage()||')
+sub('''const slots=!images.length?current.cells.map((_,i)=>i%added.length):[...imageSlots];
+  if(images.length)slots[selected]=start;''','''const previous=imageSlots,slots=addedSlots(start,next.length);''')
+sub("  imageUI();draw($('preview'));status(`사진", "  fitAssigned(previous);status(`사진")
+sub("checkpoint();imageSlots[selected]=$('cellImage')", "checkpoint();const previous=imageSlots.slice();imageSlots[selected]=$('cellImage')")
+sub("Number($('cellImage').value);imageUI();draw($('preview'));", "Number($('cellImage').value);fitAssigned(previous);")
+sub("imageSlots=current.cells.map((_,i)=>i%images.length);imageUI();draw($('preview'));", "imageSlots=sheetSlots(images.length);fitAssigned([],true);")
+sub("imageSlots=current.cells.map(()=>imageSlots[selected]??null);imageUI();draw($('preview'));status('선택한 칸의 사진을 모든 칸에 적용했습니다.');",
+    "imageSlots=current.cells.map((_,i)=>mixedSheet()&&!i?imageSlots[0]:imageSlots[selected]??null);fitAssigned([],true);status('사진을 반복했습니다.');")
+sub("const id=$('jigSelect').value,options=", "const id=$('jigSelect').value;if((current.options.jigId??'')===id)return;const options=")
+sub('selected=0;production.batchNames=[];dirty=false;syncProductionUI();optionsUI();',
+    '''selected=0;production.batchNames=[];dirty=false;syncProductionUI();
+    if(stripPage()){
+      imageSlots=sheetSlots(images.length);
+      current.cells.forEach((_,i)=>{if(stripAt(i)&&slotPhoto(i))imageTransforms[i]=stripFit(i,slotPhoto(i));});
+    }
+    optionsUI();''')
+source[file] = s
+
+file = 'index.html'
+s = source[file]
+sub('workspace.css?v=2026111503','workspace.css?v=20261218strip')
+sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218strip')
+sub('<details class="setup-details" open><summary>용지·도형 규격</summary>','<div class="setup-details">')
+sub('</details></details><p id="status"', '</details></div><p id="status"')
+sub('<details class="bottom-panel"', '<section class="bottom-panel"')
+sub(' open><summary>글자·이름·브랜드 설정</summary>', '>')
+sub('</div></div></details>\n<aside','</div></div></section>\n<aside')
+sub('<label><span id="widthLabel">', '''<div class="widthField"><label><span id="widthLabel">''')
+sub('value="190"></label>', '''value="190"></label><div id="circleStep" hidden>
+<button type="button" data-delta="-5" aria-label="지름 0.5cm 줄이기">−</button>
+<span>0.5cm</span><button type="button" data-delta="5" aria-label="지름 0.5cm 늘리기">+</button></div></div>''')
+sub('<label>글자 적용 대상', '''<div class="textRow"><label>글자 적용 대상''')
+sub('<p style="margin:6px 0 10px;color:#713b4d;font-size:13px">문구와 서식은 선택한 칸에만 적용됩니다.</p>', '''<label id="stripTools" hidden>띠지 내용<select id="stripMode">
+<option value="photo">사진 + 문구</option><option value="type">글씨로 대체</option></select></label>''')
+sub('<button id="copyTextAll"', '''</div><div class="copyRow"><button type="button" id="stripAll">모든 띠지에 글씨 적용</button><button id="copyTextAll"''')
+sub('이 칸의 문구·서식을 전체에 적용</button>', '문구·서식 전체 복사</button></div>')
+sub('<p id="imageSummary"', '''<p id="stripHint" hidden></p><button id="autoFitStrip" hidden type="button">띠지 방향·크기 자동 맞춤</button><p id="imageSummary"''')
+sub('id="imageNumbers" type="checkbox"', 'id="imageNumbers" type="checkbox" checked')
+# Keep secondary tools accessible outside the preview, without disclosure widgets.
+sub('<details id="jigDetails"', '<section id="jigDetails"')
+sub('<summary>주문 규격 확인 <span>도면 좌표·bleed·출력 주의사항</span></summary>', '<h3>주문 규격 확인</h3>')
+sub('</details></div><p id="status"', '</section></div><p id="status"')
+start = s.index('<details class="showcase"')
+end = s.index('<div class="workspace-heading">',start)
+examples = s[start:end].replace('<details','<section').replace('</details>', '</section>')
+examples = examples.replace('<summary>예시·템플릿 펼치기</summary>','').replace('<summary>', '<h3>').replace('</summary>', '</h3>')
+s = s[:start] + s[end:]
+sub('</main>', '</main>'+examples)
+source[file] = s
+source['workspace.css'] += '\n'+(here/'desk.css').read_text()
+for name, content in source.items():
+    (root/name).write_text(content)
