@@ -69,9 +69,11 @@
     if (choice==='round') {
       html += '<p>원을 몇 개 만들까요?</p><div class="bar">'+[1,2,3].map(n=>
         '<button data-qty="'+n+'" aria-pressed="'+(n===qty)+'">'+n+'개</button>').join('')+'</div>'+
-        '<p>원마다 지름을 정하세요. 10cm는 100mm예요.</p>';
+        '<p>− / + 로 지름을 0.5cm씩 조절하거나 mm로 직접 입력하세요.</p>';
       for(let i=0;i<qty;i++)html+='<div class="line"><label for="csD'+i+'">원 '+(i+1)+'</label>'+
-        '<input id="csD'+i+'" data-size="'+i+'" type="number" inputmode="decimal" min="5" max="206" step="0.1" placeholder="지름" aria-label="원 '+(i+1)+' 지름 mm"><span>mm</span><small id="csCm'+i+'"></small></div>';
+        '<button type="button" data-nudge="-5" data-at="'+i+'" aria-label="원 '+(i+1)+' 지름 0.5cm 줄이기">−</button>'+
+        '<input style="flex:1;width:64px" id="csD'+i+'" data-size="'+i+'" type="number" inputmode="decimal" min="5" max="206" step="5" placeholder="지름" aria-label="원 '+(i+1)+' 지름 mm"><span>mm</span>'+
+        '<button type="button" data-nudge="5" data-at="'+i+'" aria-label="원 '+(i+1)+' 지름 0.5cm 늘리기">+</button><small id="csCm'+i+'"></small></div>';
       html+='<p id="csSizeInfo" role="status"></p>';
     } else html+='<p>'+spec(choice)+'</p><p>'+(fixed(choice)?
       '사진을 최대 세 장까지 선택하면 개수에 맞게 나눠 넣어요. 지름을 직접 정하려면 케이크 윗면을 선택하세요.':
@@ -321,8 +323,11 @@
     updateControls();
   }
   function doneTools() {
+    const review=getOutputPreflight();
     const unused=state.template==='single'?0:state.layers.filter(l=>!getTemplateCells().some((_,i)=>getCircleLayer(i)===l)).length;
     tools.innerHTML=act('back','← 사진 다시 보기','minor')+'<h2 tabindex="-1">완성본을 확인하세요</h2><p>'+spec(choice)+'</p>'+
+      (review.ok?'':'<div class="ready" data-fail role="alert"><p id="csFixReason"></p>'+
+        act('adjust','해당 사진 조정하기','wide')+'</div>')+
       '<p>점선은 인쇄되지 않아요. 사진이 잘리거나 여백이 남지 않는지 확인하세요.</p>'+
       '<div class="bar">'+act('save','편집본 받기')+act('png','인쇄용 PNG')+act('print','인쇄하기')+'</div>'+
       '<small>편집본(.cake)은 원본 사진을 포함해요. 파일을 받는 것만으로는 제작 요청이 접수되지 않아요.</small>'+
@@ -331,6 +336,14 @@
       '<p>주문 규격과 위 크기를 비교해 주세요. 전송할 사진과 글씨 파일 '+state.layers.length+'장</p><ol id="csReview"></ol>'+
       '<small>사진을 빼려면 목록에서 선택하세요. 24MiB를 넘으면 편집본을 저장하고 사진 용량을 줄여 주세요.</small>'+
       act('order','주문 · 제작 요청','primary wide')+act('consult','주문 전 상담','wide')+'</div>';
+    if(!review.ok){
+      elCake('csFixReason').textContent=review.title+' · '+review.text;
+      for(const key of ['png','print','order','consult']){
+        const b=tools.querySelector('[data-act="'+key+'"]');
+        b.disabled=true;
+        b.setAttribute('aria-describedby','csFixReason');
+      }
+    }
     state.layers.forEach((l,i)=>{
       const row=document.createElement('li'),b=document.createElement('button');
       const used=state.template==='single'||getTemplateCells().some((_,j)=>getCircleLayer(j)===l);
@@ -471,7 +484,15 @@
     center:()=>{state.offsetXmm=state.offsetYmm=0;render()},
     fit:()=>setFitMode('fit'),fill:()=>setFitMode('fill'),
     balance:()=>{locked.clear();distribute();render()},
-    finish:()=>{if(checkReady())show(4)},
+    // Reviewing is read-only. Keep preflight mandatory at each output action.
+    finish:()=>show(4),
+    adjust:()=>{
+      show(3);
+      const issue=elCake('csIssue');
+      if(issue&&!issue.hidden)actions.issue();
+      else elCake('csActive')?.scrollIntoView({block:'center'});
+      notice('여백을 남기려면 ‘전체 보이기’를 선택하세요. 가득 채우려면 사진을 확대하고 위치를 맞춰 주세요.');
+    },
     png:()=>{if(checkReady())elCake('downloadButton').click()},
     print:()=>{if(checkReady())elCake('printButton').click()},
     order:()=>request('order'),consult:()=>request('consult')
@@ -482,6 +503,13 @@
     const d=b.dataset;
     notice('');
     if(d.kind){choice=d.kind;show(2)}
+    else if(d.nudge){
+      const input=elCake('csD'+d.at),v=input.valueAsNumber;
+      const next=Math.round(((Number.isFinite(v)?v:0)+Number(d.nudge))*10)/10;
+      if(next<5||next>206){notice('지름은 5~206mm 범위에서 조절해 주세요.');return;}
+      input.value=String(next);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
     else if(d.qty){qty=Number(d.qty);sizeTools();elCake('csD0').focus({preventScroll:true})}
     else if(d.layer!==undefined){
       activateLayer(Number(d.layer));render();
@@ -496,6 +524,11 @@
       locked.add(Number(d.cell));render();
     }
     else if(d.act)actions[d.act]();
+  });
+  root.addEventListener('keydown',e=>{
+    if(e.target.dataset.size===undefined||!['ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    tools.querySelector('[data-at="'+e.target.dataset.size+'"][data-nudge="'+(e.key==='ArrowUp'?5:-5)+'"]').click();
   });
   root.addEventListener('input',e=>{
     const t=e.target;

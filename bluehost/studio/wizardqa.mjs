@@ -104,6 +104,9 @@ try{
   for(let i=0;i<3;i++)await p.fill('#csD'+i,'180');
   assert.ok(await p.locator('[data-act=apply]').isDisabled());
   for(let i=0;i<3;i++)await p.fill('#csD'+i,String(90-i*10));
+  await click('[data-at="1"][data-nudge="5"]');assert.equal(await p.inputValue('#csD1'),'85');
+  assert.equal(await p.innerText('#csCm1'),'8.5 cm');await widthOK();
+  await p.press('#csD1','ArrowDown');assert.equal(await p.inputValue('#csD1'),'80');
   await act('apply');await add(0,3);
   assert.deepEqual((await view()).cells.map(v=>v.diameter),[90,80,70]);
   assert.deepEqual((await view()).counts,[1,1,1]);
@@ -256,6 +259,25 @@ try{
   console.log('Production PNG ink bounds',shapes);
   fs.writeFileSync('tests/textorder.json',JSON.stringify(post));
   console.log('PASS editable Korean and Latin text, photo isolation, saved pixels and submission');
+  for(const kind of ['r35','r55','round','single']){
+    await start(kind,kind==='r35'?1366:390);
+    if(kind==='round'){await p.fill('#csD0','130');await act('apply')}
+    await add(0,1);await act('fill');
+    await p.locator('#csZoom').evaluate(t=>{t.value='60';t.dispatchEvent(new Event('input',{bubbles:true}))});
+    await p.waitForFunction(()=>window.cncEditorAdapter.state.layers[0].zoom===.6);
+    const original=await snapshot();
+    await act('finish');await p.locator('#csFixReason').waitFor();
+    assert.match(await p.innerText('#csTools h2'),/완성본/);
+    for(const k of ['png','print','order','consult'])assert(await p.isDisabled('[data-act="'+k+'"]'));
+    assert.equal(await snapshot()===original,true);
+    await act('adjust');await act('fit');await act('finish');
+    await p.locator('[data-act=order]').waitFor();
+    assert.equal(await p.locator('#csFixReason').count(),0);
+    assert(await p.isEnabled('[data-act=order]'));
+    await act('order');assert(await p.locator('#cakeGo').isVisible());
+    await p.keyboard.press('Escape');
+  }
+  console.log('PASS preview with gaps, guard, repair and return');
   assert.equal(submits,2);assert.deepEqual(errors,[]);console.log('PASS six layouts, limits, 320/390/desktop widths');
 }catch(e){
   console.log(await p.locator('#csNotice').textContent({timeout:500}).catch(()=>''),errors);
