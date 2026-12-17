@@ -91,6 +91,75 @@ change('<body>','<body>'+Path('dialog.html').read_text())
 change('설정 자동 저장 · 이미지는 저장하지 않음','이미지까지 보관하려면 편집본으로 저장하세요')
 change('‘PNG 저장’으로','‘편집본 저장’으로 작업을 보관하거나 ‘PNG 저장’으로')
 change('Save this design and work faster next time — join Cake Salon Pro early access.', 'Use the project button to keep an editable copy.')
+# Free guided editor. Keep legacy preset clipping intact for saved .cake projects.
+easy = Path('easy.html').read_text()
+change('</head>', easy[:easy.index('</style>')+8]+'\n</head>')
+change('  <main>', easy[easy.index('<section id="csEasy"'):]+'  <main>')
+start = s.index('<details class="footer-details">')
+end = s.index('<div class="footer-legal">', start)
+logo = Path('cnc.svg').read_text().strip()
+assert logo.count('<path ') == 23 and 'viewBox="84 144 104 70"' in logo
+s = (s[:start]+'<a class="cs-logo" href="/" aria-label="케익살롱 홈">'+logo+'</a>\n'
+     '<details class="footer-details"><summary>브랜드·권리 안내</summary>'+s[end:])
+
+change('const FREE_CIRCLE_LIMIT = 2;', '''const FREE_CIRCLE_LIMIT = 3;
+    function currentFreeLimit() {
+      return state.circleLayoutMode === 'flexible' ? FREE_CIRCLE_LIMIT : 2;
+    }''')
+change('state.template === "circle" ? FREE_CIRCLE_LIMIT : 1', 'state.template === "circle" ? currentFreeLimit() : 1')
+change('getUnrestrictedTemplateCells().length > FREE_CIRCLE_LIMIT', 'getUnrestrictedTemplateCells().length > currentFreeLimit()')
+change('preset.diameters.length > FREE_CIRCLE_LIMIT', 'preset.diameters.length > currentFreeLimit()', 2)
+change('저장된 원형이 2개를 넘습니다. Free에서는 앞의 2개만', '저장된 원형이 배치 한도를 넘습니다. Free에서는 허용 개수만')
+change('Free 자유 원형은 최대 2개', 'Free 자유 원형은 최대 3개')
+change('id="customCircleCount" type="number" min="1" max="2"', 'id="customCircleCount" type="number" min="1" max="3"')
+change('1~2개로 입력', '1~3개로 입력', 2)
+change('if(!hasSeen()) openGuide();', 'if(!hasSeen() && elCake("csEasy").hidden && !location.hash.startsWith("#receipt-")) openGuide();')
+change('    updateCanvasAria();\n      queueAutosave();',
+       '    updateCanvasAria();\n      elCake("csEasy").dispatchEvent(new Event("cs:render"));\n      queueAutosave();')
+change("fileMeta.dataset.cakeReload='yes';", "elCake('csEasy').dispatchEvent(new Event('cs:loaded'));fileMeta.dataset.cakeReload='yes';")
+change('if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z")',
+       'if (elCake("csEasy").hidden && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z")')
+# Only new flexible projects store offsets relative to the largest diameter.
+# Match drawing, output checks and drag input while preserving older absolute offsets.
+change('        freeCircleLimitAccepted,\n        pageSize:', '''        freeCircleLimitAccepted,
+        relativeCircles: state.relativeCircles === true,
+        pageSize:''')
+change('const s={pageSize:\'A4\',orientation:t.orientation', "const s={relativeCircles:t.relativeCircles===true,pageSize:'A4',orientation:t.orientation")
+change('    function constrainOffsets() {', '''    let dragScale = 1;
+    function circleScale(width) {
+      if (!state.relativeCircles || state.template!=="circle" || state.circleLayoutMode!=="flexible") return 1;
+      return width / getTargetSizePx().width;
+    }
+    function constrainOffsets() {''')
+change('      targetContext.translate(centerX + mmToPx(transform.offsetXmm), centerY + mmToPx(transform.offsetYmm));',
+       '''      const ratio = circleScale(targetWidth);
+      targetContext.translate(centerX + ratio*mmToPx(transform.offsetXmm), centerY + ratio*mmToPx(transform.offsetYmm));''')
+for axis in 'XY':
+    part = f'const offset{axis} = mmToPx(transform.offset{axis}mm);'
+    change(part, part[:-1]+' * circleScale(target.width);')
+change('        if (index < 0) return;\n        activateLayer(state.layers.indexOf(getCircleLayer(index)));',
+       '''        if (index < 0) return;
+        dragScale = circleScale(mmToPx(getTemplateCells()[index].diameter || 1));
+        activateLayer(state.layers.indexOf(getCircleLayer(index)));''')
+for axis in 'xy':
+    part = f'state.offset{axis.upper()}mm += pxToMm(point.{axis} - lastPointer.{axis});'
+    change(part, part[:-1]+' / dragScale;')
+change('        canvas.dataset.dragging = "false";','        dragScale = 1;\n        canvas.dataset.dragging = "false";')
+change('async function loadSelectedImage(file) {','async function loadSelectedImage(file, replaceAt = -1) {')
+change('if (state.layers.length >= MAX_IMAGES) throw new Error(', 'if (replaceAt < 0 && state.layers.length >= MAX_IMAGES) throw new Error(')
+change('state.layers.push(layer); window.studioActivity("images");\n        activateLayer(state.layers.length - 1);',
+       '''if (replaceAt >= 0) {
+          layer.id = state.layers[replaceAt].id;
+          state.activeLayerIndex = -1;
+          state.layers[replaceAt] = layer;
+        } else state.layers.push(layer);
+        window.studioActivity("images");
+        activateLayer(replaceAt >= 0 ? replaceAt : state.layers.length - 1);''')
+change('전송 용량은 편집본과 PNG 포함 24MB까지입니다. 편집본을 저장하고 톡톡으로 문의해 주세요.',
+       '편집본과 PNG를 합쳐 24MiB까지 전송할 수 있어요. 편집본을 저장한 뒤 사진 용량을 줄여 주세요.')
+change('네이버 톡톡 상담하기</a>', '네이버 톡톡 상담하기 · 파일은 자동 첨부되지 않아요</a>')
+change('    void refreshDesignerAccess();\n\n    configureCanvas();',
+       '    void refreshDesignerAccess();\n\n    configureCanvas();\n'+Path('easy.js').read_text())
 (rel/'free.html').write_text(s)
 
 s=original(src/'index.php','fa0bfb2b3efea4e297271806234e6b2b34b68f538bc8c7835fa10ed944d65f2e')

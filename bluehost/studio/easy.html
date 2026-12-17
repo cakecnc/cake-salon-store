@@ -1,0 +1,108 @@
+<style>
+/* V5 shares the editor canvas, print sheet and request form. */
+#csEasy[hidden],#csEasy [hidden],body.cs-guided>main,body.cs-guided #designerCursorBloom{display:none!important}
+.cs-logo{display:flex;align-items:center;justify-content:center;width:100%;background:#f7e1e9;padding:15px;border-radius:14px}
+.cs-logo svg{display:block;width:112px;height:auto}.cs-logo .cls-1{fill:#f25aa4}.cs-logo .cls-2{fill:#222023}
+@media screen{
+ body.cs-guided{background:#fff8fa;color:#3c2030;overflow:auto;height:auto;min-height:100vh;cursor:auto}
+ body.cs-guided .topbar,body.cs-guided .footer{max-width:1130px;margin:auto;width:96%;position:static}
+ body.cs-guided .footer{display:block;padding-top:18px}
+ body.cs-guided .footer-details{margin:10px 0}
+ body.cs-guided .footer-meta{display:flex;gap:8px;flex-wrap:wrap}
+}
+#csEasy{font:16px/1.55 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#402333;width:min(1088px,94%);margin:20px auto 36px;word-break:keep-all;overflow-wrap:anywhere}
+#csEasy *{box-sizing:border-box}
+#csEasy h1,#csEasy h2{margin:0 0 8px;line-height:1.32;letter-spacing:-.04em;color:#4f162d;font-size:clamp(23px,3vw,32px)}
+#csEasy h2{font-size:22px}
+#csEasy p{margin:6px 0 12px}
+#csEasy small,#csEasy .hint{display:block;font-size:14px;color:#705262}
+#csEasy button,#csEasy input,#csEasy select{font:inherit;letter-spacing:-.02em;min-width:0;min-height:44px;padding:9px 13px;border:1px solid #d8b4c1;background:white;color:#63243e;border-radius:12px;cursor:pointer}
+#csEasy button:enabled:hover,#csEasy button[aria-pressed=true]{background:#ffebf1;border-color:#85264c;box-shadow:inset 0 0 0 1px #85264c}
+#csEasy :focus-visible,.cs-logo:focus-visible{outline:3px solid #af4674;outline-offset:2px}
+#csEasy button:disabled{opacity:.55;cursor:default}
+#csEasy button.primary{background:#741c40;color:white;border-color:#741c40;font-weight:700}
+#csEasy button.primary:enabled:hover{background:#51112a;color:white}
+#csEasy .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+#csEasy .bar button{flex:1 1 auto}
+#csEasy .minor{padding:6px 10px;font-size:14px;background:transparent}
+#csEasy .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#csEasy .top b{font:italic 21px Georgia;color:#752043}
+#csSteps{display:flex;padding:8px;background:#53172f;border-radius:18px 18px 0 0;color:#f4dbe4;font-size:15px}
+#csSteps span{flex:1;text-align:center;padding:9px 0}
+body.cs-guided .footer,body.cs-guided .footer a,body.cs-guided .footer summary{color:#704353;font-size:13px}
+#csEasy h1[tabindex="-1"]:focus,#csEasy h2[tabindex="-1"]:focus{outline:none}
+#csSteps [aria-current="step"]{background:#ffd3df;border-radius:11px;color:#53172f;font-weight:bold}
+#csPanel{padding:clamp(16px,3vw,32px);background:#f6e8ed;border-radius:0 0 18px 18px}
+#csCards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:20px 0}
+#csCards button{padding:16px 3px 12px;background:#fffbfc}
+#csCards b{display:block;margin-top:12px}
+#csCards small{font-size:13px}
+#csCards svg,#csMock svg,#csMount #designCanvas{background:white;box-shadow:0 4px 15px #4a10201a,0 0 0 1px #50133218;display:block;aspect-ratio:210/297;height:auto;margin:auto;border:0;border-radius:0}
+#csCards svg{width:80%;max-width:117px}
+#csBoard{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+#csBoard>*{min-width:0}
+#csPreview{grid-column:2;grid-row:1;position:sticky;top:16px;text-align:center}
+#csMock svg,#csMount #designCanvas{width:min(365px,100%,46vh);max-height:none;max-width:100%;touch-action:none;cursor:grab}
+#csMount #designCanvas[data-dragging=true]{cursor:grabbing}
+#csPreview small{margin-top:12px}
+#csEasy .line{display:flex;gap:10px;align-items:center;margin:10px 0}
+#csEasy input[type=number]{flex:1;width:50px;text-align:center;background:white;cursor:text}
+#csEasy input[type=range]{flex:1;padding:0;accent-color:#782042}
+#csEasy .line small{min-width:66px}
+#csEasy .wide{width:100%;margin-top:10px}
+#csEasy details{margin-top:12px}
+#csEasy summary{cursor:pointer;font-weight:bold;padding:10px 0}
+#csSources,#csMap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#csSources button,#csMap button{padding:6px 2px;font-size:14px}
+#csSources canvas{width:54px;height:54px;max-width:95%;object-fit:contain;display:block;margin:auto auto 6px}
+#csEasy .tile{background:#fff9fb;border-radius:12px;padding:12px;margin:12px 0}
+#csEasy .tile button{font-size:14px;padding:7px}
+#csEasy [role=status]{color:#86234d;font-size:15px;white-space:pre-line}
+#csNotice{margin-top:10px}
+#csEasy .ready{font-size:14px;font-weight:600;margin-top:10px}
+#csEasy .ready[data-fail]{color:#972040}
+@media(max-width:965px){#csCards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:755px){
+ .cs-logo svg{width:92px}
+ #csEasy{margin:10px auto 22px;font-size:15px}
+ #csSteps{padding:6px;font-size:13px}
+ #csPanel{padding:13px}
+ #csCards{gap:7px;margin:12px 0}
+ #csCards svg{max-width:87px}
+ #csCards button{padding:12px 3px;font-size:14px}
+ #csCards small{font-size:12px}
+ #csBoard{grid-template-columns:1fr;gap:12px}
+ #csPreview{grid-area:auto;position:static}
+ #csMock svg,#csMount #designCanvas{width:min(228px,33vh,100%)}
+ #csEasy button{padding:7px;font-size:14px}
+ #csEasy .top b{font-size:18px}
+ #csEasy .line{gap:6px}
+ #csEasy .bar{gap:5px}
+}
+@media(max-width:359px){#csCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{#csEasy,.cs-logo{display:none!important}}
+</style>
+<section id="csEasy" hidden aria-label="쉬운 편집">
+  <div class="top"><b>Cake Salon Studio</b><button class="minor" id="csClassic" type="button">기존 편집기 열기</button></div>
+  <div id="csSteps"><span>1　배치</span><span>2　크기</span><span>3　사진</span><span>4　완성</span></div>
+  <div id="csPanel">
+    <div id="csStart">
+      <h1 tabindex="-1">어떤 모양으로 만들까요?</h1>
+      <p>아이싱시트 A4 한 장에 놓이는 모습이에요.</p>
+      <div id="csCards"></div>
+      <div class="bar">
+        <button id="csOpen">저장한 편집본 열기</button>
+        <button id="csResume" hidden>이 기기에서 이어하기</button>
+      </div>
+      <small>편집본(.cake)을 열면 기존 편집기에서 계속 작업할 수 있어요.</small>
+    </div>
+    <div id="csBoard" hidden>
+      <div id="csPreview">
+        <div id="csMock"></div><div id="csMount"></div>
+        <small id="csCaption"></small>
+      </div>
+      <div id="csTools"></div>
+    </div>
+    <div role="status" id="csNotice"></div>
+  </div>
+</section>
