@@ -15,7 +15,7 @@ function deskOpen(string $enc):array{
 }
 function deskOrder(array $o):array{
  foreach(['id','order'] as $k)if(!is_string($o[$k]??null)||!preg_match('/^\d{16}$/D',$o[$k]))stop(422);
- if(($o['shop']??'')!=='cake'||($o['status']??'')!=='발송대기'||!in_array($o['spec']??'',['A4','35','55','130+띠지','띠지'],true))stop(422);
+ if(($o['shop']??'')!=='cake'||($o['status']??'')!=='발송대기'||!in_array($o['spec']??'',['A4','35','55','160','130+띠지','띠지'],true))stop(422);
  foreach(['qty','part','sheets'] as $k)if(!is_int($o[$k]??null)||$o[$k]<1||$o[$k]>9999)stop(422);
  if($o['sheets']>$o['qty']||$o['part']>$o['qty'])stop(422);
  return ['shop'=>'cake','id'=>$o['id'],'order'=>$o['order'],'recipient'=>cakeText($o['recipient']??'',32),
@@ -27,9 +27,16 @@ function deskSpec(array $p):string{
  if(($s['pageSize']??'')!=='A4'||($p['format']??'')!=='cake-salon-free'||($p['version']??0)!==1)stop(422);
  return match($s['template']??''){
   'single'=>'A4','mix'=>'130+띠지','strip'=>'띠지',
-  'circle'=>($s['circleLayoutMode']??'')==='standard'&&($s['orientation']??'')==='portrait'?(string)($s['circleDiameterMm']??''):'',
+  'circle'=>deskCircleSpec($s),
   default=>''
  };
+}
+function deskCircleSpec(array $s):string{
+ if(($s['orientation']??'')!=='portrait')return '';
+ $d=$s['circleDiameterMm']??0;
+ if(($s['circleLayoutMode']??'')==='standard'&&in_array($d,[35,55],true))return (string)$d;
+ if(($s['circleLayoutMode']??'')==='custom'&&$d===160&&($s['circleCount']??0)===1&&empty($s['circlePresetId'])&&empty($s['circleDiametersMm'])&&empty($s['showScaleBar']))return '160';
+ return '';
 }
 function deskHashes(array $p):array{
  $layers=$p['s']['layers']??null;
@@ -116,7 +123,7 @@ function deskRun(string $action,array $req):never{
    if(deskSpec($p)!==$o['spec']||!is_array($sources)||!array_is_list($sources)||count($sources)>24)stop(422);
    $hashes=deskHashes($p);
    $n=count($hashes);
-   if(count(array_unique($hashes))!==$n||$n>match($o['spec']){'A4'=>1,'130+띠지'=>4,default=>3}||
+   if(count(array_unique($hashes))!==$n||$n>match($o['spec']){'A4'=>2,'160'=>1,'130+띠지'=>4,default=>3}||
       ($o['spec']==='130+띠지'&&$n<2)||($n>1&&$info['memo']===''))stop(422);
    $names=array_column($p['s']['layers'],'imageName');
    if(count($names)!==$n||count(array_unique($names))!==$n)deskFail('원본 이름 충돌을 먼저 해결하세요.');

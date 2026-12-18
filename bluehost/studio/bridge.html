@@ -24,7 +24,7 @@
  <label>주문번호<input id="dOrder" inputmode="numeric" maxlength="16"></label>
  <label>수령인<input id="dRecipient" maxlength="32"></label>
  <label>주문자 · 확인한 경우만<input id="dOrderer" maxlength="32"></label>
- <label>출력 규격<select id="dSpec"><option>A4</option><option value="55">55mm 원형</option><option value="35">35mm 원형</option><option>130+띠지</option><option>띠지</option></select></label>
+ <label>출력 규격<select id="dSpec"><option>A4</option><option value="55">55mm 원형</option><option value="35">35mm 원형</option><option value="160">A4 · 160mm 원형 1개 (절단 표시 없음)</option><option>130+띠지</option><option>띠지</option></select></label>
  <label>전체 주문 매수<input id="dQty" type="number" min="1" max="9999"></label>
  <label>분할 번호<input id="dPart" type="number" min="1" value="1"></label>
  <label>이 시안 인쇄 매수<input id="dSheets" type="number" min="1" value="1"></label>
@@ -40,6 +40,11 @@
  <label>발신자 별칭 · 메일 필수<input id="dSender" maxlength="80"></label>
  <label>원본 추가 · JPG, PNG, WebP<input id="dFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple></label></div>
  <div id="dAssets"></div>
+ <div id="dPair" hidden>
+ <p>한 장에 두 사진을 위아래로 놓습니다. 지정한 범위 안에서 원본 비율을 유지합니다.</p>
+ <div class="grid"><label>긴 변 한도 (mm)<input id="dLong" type="number" min="10" max="125" value="100"></label><label>짧은 변 한도 (mm)<input id="dShort" type="number" min="10" max="125" value="60"></label></div>
+ </div>
+ <label id="dSafe"><input id="dInset" type="checkbox"> 원형 안에 사진 모서리까지 넣고 지름의 5%씩 여백 확보</label>
  <label>제작 메모 · 파일 교체 지시와 배치 근거<textarea rows="2" id="dMemo" maxlength="300"></textarea></label>
  <label><input type="checkbox" id="dRights"> 원본 사용 권한과 필요한 개인정보 동의 근거를 확인했습니다.</label>
  <label><input type="checkbox" id="dMatch"> 판매점·옵션·수령인과 발신자, 최종 파일·장별 배치를 원래 상담에서 대조했습니다.</label>
@@ -63,14 +68,14 @@
  }
  const valid=o=>o.shop==='cake'&&['id','order'].every(k=>typeof o[k]==='string'&&/^\d{16}$/.test(o[k]))&&
   typeof o.recipient==='string'&&!!o.recipient.trim()&&o.recipient.length<=32&&typeof o.orderer==='string'&&o.orderer.length<=32&&
-  ['A4','35','55','130+띠지','띠지'].includes(o.spec)&&o.status==='발송대기'&&
+  ['A4','35','55','160','130+띠지','띠지'].includes(o.spec)&&o.status==='발송대기'&&
   [o.part,o.qty,o.sheets].every(n=>Number.isInteger(n)&&n>0&&n<=o.qty&&n<=9999);
  function requireOrder(){
   const o=order();if(!valid(o))throw Error('발송대기 주문의 전체 번호·수령인·수량과 매수를 확인하세요.');
   return o
  }
  const label=o=>o.recipient+' · '+o.spec+(/^\d+$/.test(o.spec)?'mm':'')+' '+o.sheets+'장 / '+o.id.slice(-5)+'-'+o.part;
- const count=o=>({'55':12,'35':35,'130+띠지':4,'띠지':3}[o.spec]||1);
+ const count=o=>({'A4':Math.max(1,assets.size),'55':12,'35':35,'130+띠지':4,'띠지':3}[o.spec]||1);
  function resetApproval(){
   epoch++;C('dMatch').checked=C('dRights').checked=C('dReplace').checked=false;
   C('dProof').replaceChildren();
@@ -78,7 +83,7 @@
  function clearSources(){
   assets.clear();selected=null;resetApproval();
   for(const k of ['Memo','Query','Mid','Sender','Cs','Files','Code'])C('d'+k).value='';
-  C('dCandidate').textContent='';draw();
+  C('dLong').value='100';C('dShort').value='60';C('dInset').checked=false;C('dCandidate').textContent='';draw();
  }
  function select(o,d=null){
   clearSources();selected=d;
@@ -98,6 +103,8 @@
  }
  function draw(){
   const o=order(),box=C('dAssets');box.replaceChildren();
+  C('dPair').hidden=o.spec!=='A4'||assets.size!==2;
+  C('dSafe').style.display=['35','55'].includes(o.spec)?'block':'none';
   C('deskSummary').textContent=valid(o)?'주문 '+o.qty+'장 · 이 시안 '+count(o)+'칸 × '+o.sheets+'장 = '+count(o)*o.sheets+'칸':'주문 정보 확인 전 · 제작 보류';
   for(const [sha,a] of assets){
    const row=document.createElement('p'),pic=document.createElement('img');pic.alt='선택한 원본';pic.src=a.data;
@@ -173,11 +180,27 @@
   const src=[...assets.values()],n=src.length;
   if(loading||!n)throw Error('원본을 먼저 선택하세요.');
   if(new Set(src.map(a=>a.name)).size!==n)throw Error('같은 이름의 서로 다른 파일입니다. 교체 지시를 확인한 뒤 최종본만 남겨 주세요.');
-  if((n>Math.min(3,count(o))&&o.spec!=='130+띠지')||(o.spec==='130+띠지'&&(n<2||n>4)))throw Error('규격과 장별 배치를 확인하세요. 조합은 윗면과 띠지 순서로 넣어 주세요.');
+  if((o.spec==='A4'&&n>2)||(n>Math.min(3,count(o))&&o.spec!=='130+띠지')||(o.spec==='130+띠지'&&(n<2||n>4)))throw Error('규격과 장별 배치를 확인하세요. 조합은 윗면과 띠지 순서로 넣어 주세요.');
   if(n>1&&!val('Memo'))throw Error('배치 요청을 메모에 적어 주세요.');
   const circle=['35','55'].includes(o.spec),mix=o.spec==='130+띠지';
   const layers=src.map((a,i)=>({id:'image-'+(i+1),imageName:a.name,data:a.data,fitMode:'fit',zoom:1,rotation:0,offsetXmm:0,offsetYmm:0,autoStrip:true}));
-  const s={template:circle?'circle':mix?'mix':o.spec==='띠지'?'strip':'single',pageSize:'A4',orientation:'portrait',circleDiameterMm:circle?Number(o.spec):55,circleLayoutMode:circle?'standard':'custom',circleCount:1,circleDiametersMm:[],circlePresetId:'',circleAssignments:{},showSafeArea:true,showScaleBar:false,freeCircleLimitAccepted:true,activeLayerIndex:0,layers};
+  if(o.spec==='A4'&&n===2){
+   // Two equal bounding boxes. Fit without trimming or stretching.
+   const long=Number(val('Long')),short=Number(val('Short'));
+   if(!(long>=short&&long<=125&&short>=10))throw Error('긴 변은 짧은 변 이상, 125mm 이하로 설정하세요. 짧은 변은 10mm 이상이어야 합니다.');
+   layers.forEach((l,i)=>{
+    const {w,h}=src[i],scale=Math.min(long/Math.max(w,h),short/Math.min(w,h));
+    l.zoom=scale/Math.min(210/w,297/h);
+    l.offsetYmm=(i-.5)*(long+8);
+   });
+  }
+  if(o.spec==='55'||o.spec==='35'){
+   for(const [i,l] of layers.entries()){
+    const {w,h}=src[i];
+    if(yes('Inset'))l.zoom=.9*Math.max(w,h)/Math.hypot(w,h);
+   }
+  }
+  const s={template:circle||o.spec==='160'?'circle':mix?'mix':o.spec==='띠지'?'strip':'single',pageSize:'A4',orientation:'portrait',circleDiameterMm:circle||o.spec==='160'?Number(o.spec):55,circleLayoutMode:circle?'standard':'custom',circleCount:1,circleDiametersMm:[],circlePresetId:'',circleAssignments:{},showSafeArea:true,showScaleBar:false,freeCircleLimitAccepted:true,activeLayerIndex:0,layers};
   for(let i=0;i<count(o);i++)s.circleAssignments[i]=layers[circle?Math.floor(i*n/count(o)):Math.min(i,n-1)].id;
   return {format:'cake-salon-free',version:1,recipient:o.recipient,orderer:o.orderer,background:circle?'edge':'off',spec:o.spec,created:Date.now(),s}
  }
@@ -243,6 +266,7 @@
  listen('dFind',async()=>{const r=await write('deskFind',{code:val('Code')});C('dCandidate').textContent='후보만 표시 · '+label(r.candidate)+' · 원래 상담방에서 직접 확인하세요.'});
  for(const k of fields)C('d'+k).oninput=()=>{if(k==='Status'&&val('Status')==='발송대기'){draw();return}
   if(['Id','Order','Recipient','Spec','Part'].includes(k))clearSources();else resetApproval();draw()};
+ for(const id of ['dLong','dShort','dInset'])C(id).oninput=resetApproval;
  C('dQuery').oninput=suggest;C('dMemo').oninput=resetApproval;
  C('deskPanel').ontoggle=()=>{if(C('deskPanel').open)history().catch(e=>tell(e.message))};
  draw();

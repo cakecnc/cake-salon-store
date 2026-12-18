@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const privateMode=Boolean(process.env.ORDER_LIST);
+const mode=process.env.LAYOUT||'55';
+const pair=mode==='pair', round=mode==='160', inset=mode==='inset';
 const synthetic={id:'1000000000000001',order:'2000000000000001',shop:'cake',recipient:'검증용',orderer:'',status:'발송대기',spec:'55',qty:1,part:1};
 const batch=privateMode?JSON.parse(fs.readFileSync(process.env.ORDER_LIST)):
  [{...synthetic,qty:6},{...synthetic,id:'1000000000000002',spec:'A4'},{...synthetic,id:'1000000000000003',spec:'A4',qty:2},{...synthetic,id:'1000000000000004'}];
@@ -69,12 +71,26 @@ try{
  await page.setViewportSize({width:390,height:860});
  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
  const pic=i=>({name:'logo.png',mimeType:'image/png',buffer:Buffer.from(JSON.parse(fs.readFileSync('tests/request.json')).project.s.layers[i].data.split(',')[1],'base64')});
+ if(pair||round||inset){
+  await queue.nth(pair?1:round?2:0).click();
+  if(round)await page.selectOption('#dSpec','160');
+  if(inset){await page.fill('#dSheets','3');await page.fill('#dPart',process.env.PART||'1')}
+  await page.selectOption('#dVia',pair?'다음메일':'톡톡');
+  await page.fill('#dMid','fixture-1');await page.fill('#dSender','fixture');
+ }
  const file=privateMode?process.env.MATCHED_FILE:pic(0);
  const fileSha=createHash('sha256').update(privateMode?fs.readFileSync(file):file.buffer).digest('hex');
  if(privateMode)assert.ok(fileSha===process.env.MATCHED_SHA);
  await page.selectOption('#dVia','직접 전달');await page.fill('#dMid','fixture-1');
  await page.setInputFiles('#dFiles',file);await page.locator('#dAssets img').first().waitFor();
- if(!privateMode){
+ if(pair){
+  const second=privateMode?process.env.MATCHED_SECOND:{...pic(1),name:'another.png'};
+  await page.setInputFiles('#dFiles',second);await page.locator('#dAssets img').nth(1).waitFor();
+  await page.fill('#dMemo','한 장에 두 도안 · 비율 유지');
+  await page.fill('#dShort','70');
+ }
+ if(inset)await page.check('#dInset');
+ if(!privateMode&&mode==='55'){
   await page.selectOption('#dVia','다음메일');await page.fill('#dSender','다른 발신자');await page.fill('#dMid','fixture-2');
   await page.setInputFiles('#dFiles',file);await page.waitForFunction(()=>document.querySelector('#dAssets').textContent.includes('다음메일'));
   assert.equal(await page.locator('#dAssets img').count(),1);
@@ -85,19 +101,35 @@ try{
  }
  // These checks run only against the simulated in-memory transport. Never submit a customer form.
  await page.check('#dRights');await page.check('#dMatch');await page.click('#dStage');
- await page.locator('#dProof a').waitFor();assert.ok(draft.order.id===batch[3].id);
- assert.equal(draft.sources.length,privateMode?1:2);assert.ok(draft.sources.every(s=>s.sha===fileSha));
+ await page.locator('#dProof a').waitFor();assert.ok(draft.order.id===batch[pair?1:round?2:inset?0:3].id);
+ assert.equal(draft.sources.length,pair||(!privateMode&&mode==='55')?2:1);
+ assert.ok(draft.sources[0].sha===fileSha);
+ if(pair&&privateMode)assert.ok(draft.sources[1].sha===process.env.SECOND_SHA);
  const url=await page.getAttribute('#dProof a','href');
  const edit=await ctx.newPage();await edit.goto('https://test.invalid'+url);
  await edit.waitForFunction(()=>document.querySelector('#deskSave')?.disabled===false);
  await edit.evaluate(()=>document.querySelector('#deskSave').click());
  await edit.waitForFunction(()=>document.querySelector('#deskSave').parentNode.innerText.includes('저장 완료'));
- assert.equal(proof.project.s.circleDiameterMm,55);
- assert.ok(proof.project.recipient===batch[3].recipient);
+ assert.equal(proof.project.s.circleDiameterMm,round?160:55);
+ assert.ok(proof.project.recipient===batch[pair?1:round?2:inset?0:3].recipient);
  const raw=Buffer.from(proof.png.split(',')[1],'base64');
  assert.equal(raw.subarray(37,41).toString(),'pHYs');assert.equal(raw.readUInt32BE(41),11811);assert.equal(raw.readUInt32BE(45),11811);
  assert.equal(raw.readUInt32BE(16),2480);assert.equal(raw.readUInt32BE(20),3508);
- assert.equal(Object.keys(proof.project.s.circleAssignments).length,12);
+ const s=proof.project.s;
+ if(pair){
+  assert.equal(s.template,'single');assert.equal(s.layers.length,2);assert.equal(s.layers[1].offsetYmm-s.layers[0].offsetYmm,108);
+  if(privateMode)assert.ok(createHash('sha256').update(Buffer.from(s.layers[1].data.split(',')[1],'base64')).digest('hex')===process.env.SECOND_SHA);
+ }else if(round){
+  assert.equal(s.circleLayoutMode,'custom');assert.equal(s.circleCount,1);assert.equal(s.showScaleBar,false);
+ }else{
+  assert.equal(Object.keys(s.circleAssignments).length,12);
+  if(inset)assert.ok(s.layers[0].zoom<=.9&&draft.order.sheets===3)
+ }
+ if(privateMode&&process.env.LOCAL_PROOF){
+  const save=(ext,data)=>fs.writeFileSync(process.env.LOCAL_PROOF+ext,data,{flag:'wx',mode:0o600});
+  save('-free.cake',JSON.stringify(proof.project));save('-A4.png',raw);
+  save('-proof.png',Buffer.from(proof.project.preview.split(',')[1],'base64'));
+ }
  assert.ok(createHash('sha256').update(Buffer.from(proof.project.s.layers[0].data.split(',')[1],'base64')).digest('hex')===fileSha);
  await page.click('#dRefresh');await page.getByText(/검수 대기/).click();await page.locator('#dProof img').waitFor();
  if(!privateMode){
@@ -108,5 +140,5 @@ try{
   await queue.first().click();assert.equal(await page.locator('#dAssets img').count(),0);
  }else assert.equal(approvals,0);
  assert.equal(blocked,0);assert.deepEqual(errors,[]);
- console.log('Isolated browser OK',privateMode?'private':'synthetic','4 rows 72/1/2/12, source SHA, recipient, portrait A4, 12 slots, approvals',approvals);
+ console.log('Isolated browser OK',privateMode?'private':'synthetic','4 rows 72/1/2/12, source SHA, recipient, portrait A4, verified layout',mode,'approvals',approvals);
 }finally{await browser.close()}

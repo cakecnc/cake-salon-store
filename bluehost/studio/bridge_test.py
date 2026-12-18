@@ -40,6 +40,13 @@ with tempfile.TemporaryDirectory(prefix="desk-qa-") as tmp:
         assert run("deskStage", dict(stage,order=dict(o,**override)))=={"code":422}
     assert run("deskStage",dict(stage,rights=False))=={"code":422}
     assert run("deskStage",dict(stage,sources=[]))=={"code":422}
+    for shape,spec,qty in [("single","A4",2),("circle","160",1)]:
+        s=dict(p["s"],layers=p["s"]["layers"][:qty],template=shape,circleCount=1,circleLayoutMode="custom",
+               circleDiameterMm=160,circlePresetId="",circleDiametersMm=[],showScaleBar=False)
+        record=dict(stage,project=dict(p,s=s),sources=sources[:qty],order=dict(o,spec=spec,id=str(4000000000000000+qty)))
+        if shape=="circle":
+            assert run("deskStage",dict(record,project=dict(p,s=dict(s,circleCount=2))))=={"code":422}
+        assert run("deskStage",record)["rev"]==1
     code=run("deskCode",dict(order=o))
     assert run("deskFind",code)["candidate"]==o and "hold" in run("deskFind",code)
     first=run("deskStage",stage)
@@ -73,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix="desk-qa-") as tmp:
     assert "hold" in run("deskStage",dict(stage,rev=4,replace=True))
     db=sqlite3.connect(root/"data/cake-jobs.sqlite")
     assert not db.execute("SELECT count(*) FROM desk WHERE instr(body,'data:image')>0").fetchone()[0]
-    assert run("remove",ids[0])["ok"] and not run("deskList",{})["rows"]
+    assert run("remove",ids[0])["ok"] and len(run("deskList",{})["rows"])==2
     other=dict(o,id="1000000000000002",qty=2)
     a=run("deskStage",dict(stage,order=other))
     assert "hold" in run("deskStage",dict(stage,order=dict(other,part=2,sheets=2)))
