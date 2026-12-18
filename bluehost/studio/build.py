@@ -46,7 +46,7 @@ change('function getTargetSizePx() {','function getTargetSizePx() {\n      if(is
 change('if (!layers.length) {','if(isKit()){paintKit(targetContext,guides,preview);} else if (!layers.length) {')
 change('if (guides && state.showSafeArea) {','if (!isKit() && guides && state.showSafeArea) {')
 # Keep the label engine and form in the same versioned private document.
-marks = Path('../cut-arcs.js').read_text()
+marks = Path('../cut-arcs.js').read_text() + '\n' + Path('../edge-color.js').read_text()
 change('function renderArtwork(targetCanvas, options = {}) {',
        marks+'\n    function renderArtwork(targetCanvas, options = {}) {')
 change('window.cncOfficeTools?.drawRecipient(targetContext);', '''if (layers.length) {
@@ -69,9 +69,16 @@ const label=()=>printNameText(name(),orderer.value);
 function labelBox() {
   filename('');
   const page=adapter.getPageSize();
-  return rightLabelBox(rust,obstacles(),page.width,page.height,label());
+  return rightLabelBox(rust,obstacles(),page.width,page.height,label(),adapter.state.template==='mix');
 }
 ''' + office[office.index('const tools={'):]
+patch_office('const before=sc.getImageData(0,0,sw,sh),p=buffer(before.data);', """const before=sc.getImageData(0,0,sw,sh);
+        if(ui.mode.value==='color'){
+          sc.fillStyle=sheetEdgeColor(before);sc.fillRect(0,0,sw,sh);
+        }else{
+        const p=buffer(before.data);""")
+patch_office("ui.mode.value==='color'?0:1);", "1);")
+patch_office('} finally {rust.ccwork_free(p);}\n        tile=', '} finally {rust.ccwork_free(p);}\n        }\n        tile=')
 patch_office('recipientActive:()=>Boolean(name())','recipientActive:()=>Boolean(name() || orderer.value.trim())')
 patch_office('if(name()){try{labelBox();','if(tools.recipientActive()){try{labelBox();')
 patch_office('if(!name())return;', 'if(!tools.recipientActive())return;')

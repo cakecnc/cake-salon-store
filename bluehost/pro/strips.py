@@ -27,6 +27,15 @@ def sub(a, b):
 
 file = 'pro-core-20261112j1.mjs'
 s = source[file]
+# The photo list has no count limit. Retain memory and file integrity checks
+# for malformed projects and decompression bombs.
+sub('images.length>20||','')
+sub("if(total>22*1024*1024)throw Error('사진 합계는 프로젝트 저장 기준 22MB 이하로 선택해 주세요.');",
+    "if(total>240*1024*1024)throw Error('편집본의 메모리 안전 범위를 넘었습니다. 사진을 나눠 저장해 주세요.');")
+sub("if(bytes.length>15*1024*1024)throw Error('이미지는 15MB 이하로 선택해 주세요.');",
+    "if(bytes.length>180*1024*1024)throw Error('브라우저에서 안전하게 열기 어려운 파일입니다.');")
+sub("w*h>16000000)throw Error('1600만 화소 이하 이미지를 선택해 주세요.');",
+    "w>32767||h>32767||w*h>100000000)throw Error('사진의 해상도가 디코더의 안전 범위를 넘습니다.');")
 sub('5,6,7].includes', '5,6,7,8].includes')
 sub('if(input.version===7)', 'let photoCaptions;\n  if(input.version>=7)')
 sub('textSlots=input.textSlots.map(slot=>{', 'const cleanText=slot=>{')
@@ -58,6 +67,41 @@ source[file] = s
 
 file = 'workspace.mjs'
 s = source[file]
+sub('const before=sc.getImageData(0,0,sw,sh),p=workspaceBuffer(before.data);', """const before=sc.getImageData(0,0,sw,sh);
+   if(mode==='color'){
+    sc.fillStyle=sheetEdgeColor(before);sc.fillRect(0,0,sw,sh);
+   }else{
+   const p=workspaceBuffer(before.data);""")
+sub("mode==='color'?0:1);if(n<0)", "1);if(n<0)")
+sub('finally{rust.ccwork_free(p);}\n   tile=', 'finally{rust.ccwork_free(p);}\n   }\n   tile=')
+
+sub("from './pro-core-20261112j1.mjs'", "from './pro-core-20261112j1.mjs?v=20261218pro'")
+sub("if(images.length+files.length>20)throw Error('사진은 최대 20장까지 추가할 수 있습니다.');",
+    """const encoded=images.reduce((n,v)=>n+v.data.length,0)+files.reduce((n,f)=>n+4*Math.ceil(f.size/3)+32,0);
+  if(encoded>240*1024*1024)throw Error('편집본 메모리가 부족합니다. 사진을 나눠 저장해 주세요.');""")
+sub("if(f.size>23*1024*1024)throw Error('프로젝트는 23MB 이하로 선택해 주세요.');",
+    "if(f.size>256*1024*1024)throw Error('브라우저에서 안전하게 열 수 없는 크기입니다.');")
+start=s.index('async function decode(file)')
+end=s.index('async function restore(raw)',start)
+s=s[:start]+"""// Bound decoded working memory separately from original project data.
+const pixelBudget=(navigator.deviceMemory && navigator.deviceMemory<=4 ? 80 : 160)*1000000;
+async function decode(file,used){
+ if(file.size>180*1024*1024)throw Error('브라우저에서 안전하게 열기 어려운 파일입니다.');
+ const [w,h]=validateImageBytes(new Uint8Array(await file.arrayBuffer()));
+ if(used+w*h>pixelBudget)throw Error('사진을 원본 해상도로 열 메모리가 부족합니다. 편집본을 저장하고 나눠 열어 주세요.');
+ const bitmap=await createImageBitmap(file);
+ if(bitmap.width*bitmap.height!==w*h){bitmap.close();throw Error('이미지 크기를 확인할 수 없습니다.');}
+ return bitmap;
+}
+"""+s[end:]
+sub('bitmap=await decode(blob);','bitmap=await decode(blob,pixels);')
+sub('bitmap=await decode(f);','bitmap=await decode(f,pixels);')
+limit="if(pixels>32000000)throw Error('사진 전체는 3200만 화소 이하로 선택해 주세요.');"
+if s.count(limit)!=2: raise ValueError('Unexpected photo limits')
+s=s.replace(limit,'')
+sub('photos.push(...decoded)','photos=photos.concat(decoded)')
+sub("status('프로젝트를 복원했습니다.');", "syncStart();status('프로젝트를 복원했습니다.');")
+
 sub('let textSlots=[];', 'let textSlots=[];\n'+(here/'strips.js').read_text())
 sub('version:7,textSlots:', '...(photoCaptions.some(Boolean)?{version:8,photoCaptions:[...photoCaptions]}:{version:7}),textSlots:')
 sub('syncDesignControls(p.design);textSlots=p.', 'syncDesignControls(p.design);photoCaptions=p.photoCaptions??[];textSlots=p.')
@@ -113,7 +157,7 @@ sub('const name=workspaceValues().recipient;if(!name)return null;', '''const {re
  const name=printNameText(recipient,orderer);if(!name)return null;''')
 start=s.index(' const data=new Float32Array(rows)',s.index('function workspaceLabel()'))
 end=s.index('function workspacePreflight()',start)
-s=s[:start]+''' return rightLabelBox(rust,rows,current.pageWidth,current.pageHeight,name);
+s=s[:start]+''' return rightLabelBox(rust,rows,current.pageWidth,current.pageHeight,name,mixedSheet());
 }
 '''+s[end:]
 start=s.index(' const recipient=workspaceValues().recipient;',s.index('function drawWorkspaceRecipient'))
@@ -129,8 +173,9 @@ source[file] = s
 
 file = 'index.html'
 s = source[file]
-sub('workspace.css?v=2026111503','workspace.css?v=20261218strip')
-sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218marks')
+sub('workspace.css?v=2026111503','workspace.css?v=20261218pro')
+sub('15MB·1600만 화소 이하.', '사진 수 제한 없이 추가할 수 있어요. 기기 메모리에 따라 큰 파일은 나눠 작업하세요.')
+sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218pro')
 sub('수령인과 원형 배경','수령인·주문자와 원형 배경')
 sub('이미지와 입력한 수령인 이름이 포함됩니다.', '이미지와 입력한 수령인명·주문자명이 포함됩니다.')
 sub('배송정보에서 확인한 수령인<input id="workspaceRecipient"', '<span>수령인명</span><input id="workspaceRecipient"')
@@ -164,5 +209,7 @@ s = s[:start] + s[end:]
 sub('</main>', '</main>'+examples)
 source[file] = s
 source['workspace.css'] += '\n'+(here/'desk.css').read_text()
+source['workspace.mjs'] += '\n'+(here.parent/'edge-color.js').read_text()+'\n'+(here/'start.js').read_text()
+source['workspace.css'] += '\n'+(here/'start.css').read_text()
 for name, content in source.items():
     (root/name).write_text(content)

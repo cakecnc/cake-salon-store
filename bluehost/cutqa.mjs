@@ -42,7 +42,7 @@ async function inspect(data,k,feed,nameX,letters){
         if(j<0 || xx>x || Math.abs(Math.hypot(xx-x,yy-ys[j]-feed)-r)>.19)outside++;
         else counts[j].add(Math.floor(i/4/c.width));
       }
-      if(xx>nameX-1.8 && yy<40 && d[i]<95 && d[i+1]<95 && d[i+2]<95){
+      if(Math.abs(xx-nameX)<1.8 && yy<40 && d[i]<95 && d[i+1]<95 && d[i+2]<95){
         sum+=xx;ink++;last=Math.max(yy,last);
       }
     }
@@ -53,7 +53,7 @@ async function inspect(data,k,feed,nameX,letters){
   assert(stats.rows.every(n=>n>=114 && n<=120));
   if(letters){
     assert(Math.abs(stats.center-nameX)<.35);
-    assert(stats.last>(letters===7?(nameX>207?25:36):14));
+    assert(stats.last>(letters===7?25:14));
     if(letters===3)assert(stats.last<24);
   }
 }
@@ -66,7 +66,7 @@ async function download(id){
 async function proPNG(k,feed,n=7){
   const png=await download('export'),at=png.indexOf('pHYs');
   assert(at>0);assert.equal(png.readUInt32BE(at+4),11811);
-  await inspect('data:image/png;base64,'+png.toString('base64'),k,feed,206.9,n);
+  await inspect('data:image/png;base64,'+png.toString('base64'),k,feed,k==='mix'?145:202,n);
 }
 try{
   const art=await p.evaluate(()=>{
@@ -91,7 +91,7 @@ try{
     await p.getByText(/접수 완료 · CS-TEST-001/).waitFor();
     assert.equal(job.project.recipient,'AAA');assert.equal(job.project.orderer,'BBB');
     assert.equal(await p.inputValue('#ccwRecipient'),'');assert.equal(await p.inputValue('#ccwOrderer'),'');
-    await inspect(job.png,k,0,207.7,7);
+    await inspect(job.png,k,0,k==='mix'?145:202,7);
     if(k==='mix'){
       const report=fs.readFileSync('studio/release/report.php','utf8');
       await p.addScriptTag({content:report.slice(report.indexOf('const proJigs='),report.indexOf('async function sheet(row)'))});

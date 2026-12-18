@@ -131,7 +131,7 @@
       circleDiameterMm:ds[0]||Number(choice.slice(1))||35,circleCount:ds.length||1,
       relativeCircles:ds.length>0,circleDiametersMm:ds,circlePresetId:'',showScaleBar:choice==='round',showSafeArea:true
     });
-    elCake('ccwBackground').value='off';
+    elCake('ccwBackground').value=isRound(choice)?'color':'off';
     for(const name of ['pageSize','orientation'])document.querySelector('input[name="'+name+'"][value="'+state[name]+'"]').checked=true;
     elCake('scaleBarInput').checked=state.showScaleBar;
     elCake('safeAreaInput').checked=true;
@@ -193,7 +193,7 @@
       const angle=(layer.rotation+turn+360)%360;
       return kitLabel(i)+(turn?' · 자동 90°':'')+(state.rotation?' · 최종 '+angle+'°':'');
     }).join(' / ')||'배치할 칸을 아래에서 골라 주세요.':
-      state.template==='circle'?'원 밖으로 나간 부분은 잘리고, 사진이 닿지 않는 부분은 비어 있어요.':'';
+      state.template==='circle'?'원 밖은 잘려요. 사진이 닿지 않는 부분은 배경 설정에 따라 채워요.':'';
     for(const b of root.querySelectorAll('[data-cell]')){
       const layer=getCircleLayer(Number(b.dataset.cell));
       const idx=state.layers.indexOf(layer);
@@ -283,6 +283,12 @@
     if(count<cap())html+=act('add',count?'사진 더 넣기':'사진 선택하기',count?'wide':'primary wide');
     html+='<input type="file" id="csFiles" hidden multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"><small>'+photoLimitHint()+'</small>';
     html+=textPanel();
+    if(state.template==='circle'){
+      const mode=elCake('ccwBackground').value;
+      html+='<label>원형 여백 <select id="csBack">'+
+        [['color','주변 배경색으로 채우기'],['edge','가장자리 늘리기'],['off','원본 유지']].map(([id,label])=>
+          '<option value="'+id+'"'+(mode===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+    }
     if(!count){
       tools.innerHTML=html+'<p>'+(multi?'여러 장을 고르면 순서대로 나눠 넣어요. 사진 한 장은 모든 칸에 들어갑니다.':'사진을 넣은 뒤 위치와 크기를 조절할 수 있어요.')+'</p>';
       return;
@@ -541,6 +547,10 @@
   root.addEventListener('change',e=>{
     if(e.target.id==='csTextWhere')readText();
     if(e.target.id==='csReplace')void replacePhoto(e.target.files[0]);
+    if(e.target.id==='csBack'){
+      const mode=elCake('ccwBackground');mode.value=e.target.value;
+      mode.dispatchEvent(new Event('change'));return;
+    }
     if(e.target.id==='csFiles'){
       const files=Array.from(e.target.files);
       e.target.value='';

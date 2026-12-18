@@ -1,0 +1,49 @@
+#proStart{display:none}
+@media screen {
+ #proStart{display:grid;margin:8px auto 12px;width:calc(100% - 32px);max-width:1570px;border:1px solid #e8cbd5;background:#fff9fb;border-radius:15px;color:#4f1c35;padding:14px;gap:12px;box-sizing:border-box;word-break:keep-all}
+ #proStart :is(.startHead,.startFoot,.sizes,header,footer){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ #proStart .startHead>div:first-child{font-size:17px;font-weight:700;margin-right:6px}
+ #proStart b{font:italic 20px Georgia;color:#a43d68;margin-right:4px}
+ #proStart button{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:inherit;min-width:0;width:auto;padding:8px 11px;background:white;border:1px solid #e1c8d4;border-radius:9px;line-height:1.4;font-size:14px;font-weight:600;cursor:pointer}
+ #proStart button:hover,#proStart button:focus-visible{border-color:#842354;box-shadow:0 0 0 2px #ffdeed}
+ #proStart .presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px}
+ #proStart .presets button{justify-content:start;text-align:left;padding:7px 9px;gap:10px}
+ #proStart svg{flex:none;width:36px;background:white;box-shadow:0 1px 4px #5e234429;fill:#f8d9e4;stroke:#a4416a;stroke-width:3}
+ #proStart small{display:block;font-weight:400;font-size:12px;opacity:.85}
+ #proStart [aria-pressed=true]{border-color:#91264f;background:#fce5ee}
+ #proStart .sizes [aria-pressed=true],#proStart :is([data-review],[data-output]){background:#702044;color:white}
+ #proStart [data-open],#proStart [data-close]{margin-left:auto}
+ #guideInfo{flex:1;font-size:13px;color:#6d3650}
+ #proStart dialog{max-width:95vw;width:580px;border:0;border-radius:16px;padding:16px;color:#56203b;background:#fcf2f7;box-sizing:border-box}
+ #proStart dialog::backdrop{background:#2b112590}
+ #proStart dialog img{display:block;max-width:100%;max-height:65dvh;margin:12px auto;background:white}
+ #proStart footer{justify-content:center}
+}
+@media screen and (max-width:660px){
+ #proStart{width:calc(100% - 16px);padding:10px;gap:10px}
+ #proStart .sizes{order:3;width:100%}
+ #proStart .sizes button{flex:1;flex-wrap:wrap}
+ #proStart .presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #proStart .presets button{gap:6px;padding:6px;font-size:13px}
+ #proStart button{padding:8px;font-size:12px;min-height:40px}
+ #proStart svg{width:30px}
+ #guideInfo{flex:1 1 100%}
+ #proStart .startFoot button{flex:1 0 auto}
+}
+@media screen and (min-width:1000px){
+ #proStart{margin:4px auto;padding:6px 9px;gap:6px;grid-template-columns:auto 1fr;align-items:center;width:calc(100% - 18px);max-width:1900px}
+ #proStart .startHead{grid-area:1/1}
+ #proStart .startFoot{grid-area:1/2;justify-content:flex-end}
+ #proStart .presets{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(103px,1fr))}
+ #proStart .presets button{padding:3px 6px;gap:6px;font-size:12px}
+ #proStart svg{width:24px}
+ #proStart button{padding:5px 8px;font-size:13px}
+ #proStart small{font-size:11px}
+ #proStart .startHead>div:first-child{font-size:14px}
+ #proStart #guideInfo{text-align:right}
+ #workspace{height:max(545px,calc(100dvh - 163px));grid-template-rows:auto minmax(0,1fr) clamp(180px,23dvh,248px)}
+}
+@media screen and (min-width:1000px) and (max-width:1220px){
+ #proStart .sizes small,#proStart .presets small{display:none}
+ #proStart .presets button{font-size:11px}
+}

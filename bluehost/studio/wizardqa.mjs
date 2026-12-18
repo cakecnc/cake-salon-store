@@ -265,6 +265,14 @@ try{
     await add(0,1);await act('fill');
     await p.locator('#csZoom').evaluate(t=>{t.value='60';t.dispatchEvent(new Event('input',{bubbles:true}))});
     await p.waitForFunction(()=>window.cncEditorAdapter.state.layers[0].zoom===.6);
+    if(kind!=='single'){
+      assert.equal(await p.inputValue('#csBack'),'color');
+      await act('finish');await p.locator('[data-act=order]').waitFor();
+      assert.equal(await p.locator('#csFixReason').count(),0);
+      assert(await p.isEnabled('[data-act=order]'));
+      await act('back');await p.selectOption('#csBack','off');
+      assert.equal(await p.inputValue('#ccwBackground'),'off');
+    }
     const original=await snapshot();
     await act('finish');await p.locator('#csFixReason').waitFor();
     assert.match(await p.innerText('#csTools h2'),/완성본/);
