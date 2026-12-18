@@ -81,7 +81,7 @@ try{
  const file=privateMode?process.env.MATCHED_FILE:pic(0);
  const fileSha=createHash('sha256').update(privateMode?fs.readFileSync(file):file.buffer).digest('hex');
  if(privateMode)assert.ok(fileSha===process.env.MATCHED_SHA);
- await page.selectOption('#dVia','직접 전달');await page.fill('#dMid','fixture-1');
+ if(mode==='55'){await page.selectOption('#dVia','직접 전달');await page.fill('#dMid','fixture-1')}
  await page.setInputFiles('#dFiles',file);await page.locator('#dAssets img').first().waitFor();
  if(pair){
   const second=privateMode?process.env.MATCHED_SECOND:{...pic(1),name:'another.png'};
@@ -104,6 +104,10 @@ try{
  await page.locator('#dProof a').waitFor();assert.ok(draft.order.id===batch[pair?1:round?2:inset?0:3].id);
  assert.equal(draft.sources.length,pair||(!privateMode&&mode==='55')?2:1);
  assert.ok(draft.sources[0].sha===fileSha);
+ const via=pair?'다음메일':round||inset?'톡톡':'직접 전달';
+ assert.equal(draft.sources[0].via,via);
+ if(pair)assert.ok(draft.sources.every(x=>x.via===via&&x.sender==='fixture'));
+ if(inset||round)assert.ok(draft.order.sheets===(inset?3:2));
  if(pair&&privateMode)assert.ok(draft.sources[1].sha===process.env.SECOND_SHA);
  const url=await page.getAttribute('#dProof a','href');
  const edit=await ctx.newPage();await edit.goto('https://test.invalid'+url);
@@ -115,6 +119,7 @@ try{
  const raw=Buffer.from(proof.png.split(',')[1],'base64');
  assert.equal(raw.subarray(37,41).toString(),'pHYs');assert.equal(raw.readUInt32BE(41),11811);assert.equal(raw.readUInt32BE(45),11811);
  assert.equal(raw.readUInt32BE(16),2480);assert.equal(raw.readUInt32BE(20),3508);
+ assert.ok((proof.project.orderer||'')===draft.order.orderer);
  const s=proof.project.s;
  if(pair){
   assert.equal(s.template,'single');assert.equal(s.layers.length,2);assert.equal(s.layers[1].offsetYmm-s.layers[0].offsetYmm,108);
