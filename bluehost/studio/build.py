@@ -123,7 +123,7 @@ change('편집본 및 PNG 저장 요청 및 인쇄 요청 횟수', '편집본 �
 change('기존 기록을 삭제하면 로그아웃됩니다.', '이용 기록을 지우면 로그아웃됩니다. 제작 요청과 이 기기의 복구본은 별도입니다.')
 change('설정 자동 저장 완료 · 이미지 원본은 저장하지 않음','설정 저장 · 원본 보관은 편집본 저장을 이용하세요')
 change('localStorage.removeItem("cnc-designer-settings-v1");','try{localStorage.removeItem("cnc-designer-settings-v1");}catch{}')
-change('    restoreStudioSettings();',Path('project.js').read_text()+'\n    restoreStudioSettings();')
+change('    restoreStudioSettings();',Path('project.js').read_text()+'\n'+Path('staff.js').read_text()+'\n    restoreStudioSettings();')
 change('<p class="file-meta" id="fileMeta">','''<div class="cakeRow"><button class="tool-button" type="button" id="openCake">편집본 열기</button><button class="tool-button" type="button" id="saveCake">편집본 저장</button></div>
 <input hidden type="file" accept=".cake,.json" id="cakeFile">
 <div class="cakeRow"><button type="button" hidden id="resumeCake" class="tool-button">이전 편집 복구</button><button type="button" hidden id="forgetCake" class="tool-button">복구본 지우기</button></div>
@@ -235,9 +235,14 @@ change("if($verb){", """if(is_file(STORAGE.'/cake-jobs.sqlite')&&($path==='/stud
 if($verb){""")
 (rel/'index.php').write_text(s)
 s=original(src/'report.php','9f71722c136391e4165e73b52ede4e5910d629a833e846d089a5593eba95c10f')
-change('</nav>','</nav>\n<?php if(!$ai):?>'+Path('admin.html').read_text().replace('__JIGS__',"(()=>{"+jigs.replace('export ','')+";return {getFixedJig,fixedJigOptions}})()")+'<?php endif?>')
+panel, js = Path('bridge.html').read_text().split('\n<script>\n')
+assert js.endswith('</script>\n')
+admin = Path('admin.html').read_text().replace('<div id="deskMount"></div>', '<div id="deskMount">'+panel+'</div>')
+admin = admin.replace('/* STAFF_PANEL */', js[:-len('</script>\n')])
+assert admin.count('id="deskPanel"') == 1 and admin.count("listen('dStage'") == 1
+change('</nav>','</nav>\n<?php if(!$ai):?>'+admin.replace('__JIGS__',"(()=>{"+jigs.replace('export ','')+";return {getFixedJig,fixedJigOptions}})()")+'<?php endif?>')
 (rel/'report.php').write_text(s)
-(rel/'cake-inbox.php').write_bytes(Path('inbox.php').read_bytes())
+(rel/'cake-inbox.php').write_text(Path('inbox.php').read_text().replace('/* STAFF_BRIDGE */',Path('bridge.php').read_text()))
 with zipfile.ZipFile('release.zip','w',zipfile.ZIP_DEFLATED) as z:
  for f in sorted(rel/k for k in ['report.php','free.html','index.php','cake-inbox.php']):z.write(f,f.name)
 Path('actual.sha').write_text(''.join(sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in sorted(rel/k for k in ['report.php','free.html','index.php','cake-inbox.php'])))

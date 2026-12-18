@@ -11,6 +11,7 @@
 <p>고객 편집본과 출력 파일을 확인하세요. 주문 확인과 제작 상태 변경은 직접 처리합니다.</p>
 <div class="tools"><button id="folderCake">사무실 수신 폴더 연결</button><button id="refreshCake">새로고침</button><button id="pauseCake" hidden>자동 수신 중지</button><a href="/designer" target="_blank" rel="noopener">Free 편집기</a><a href="/designer/pro-workspace/" target="_blank" rel="noopener">Pro 열기</a></div>
 <p>사무실 PC에서 다운로드 폴더 안에 CakeSalon 폴더를 만들고 선택하세요. 이 페이지가 열려 있고 로그인 및 폴더 권한이 유지되는 동안 미수신 건을 자동 저장합니다. Pro용 JSON은 호환되는 지그에만 제공됩니다. 130mm 단독 원형은 Pro의 상단 여백 18mm에 맞춰 위치가 바뀝니다. 재단 시 원본을 확인하세요. 원본은 Free에서 열 수 있습니다.</p>
+<div id="deskMount"></div>
 <p id="queueMsg" role="status"></p><div id="cakeRows"></div></details>
 <script nonce="<?=esc($nonce)?>">
 (()=>{
@@ -24,7 +25,7 @@ async function api(action,data={}){
  const r=await fetch('/studio-event',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-CSRF':secret,'X-Cake-Action':action},body:JSON.stringify(data)});
  if(!r.ok)throw Error(r.status===403||r.status===401?'관리자 로그인을 다시 확인하세요.':'접수함 요청을 확인하지 못했습니다. 새로고침해 주세요.');
  if(action==='get'){const v=await r.blob();if(await hash(v)!==r.headers.get('X-Cake-Hash'))throw Error('전송 파일 검증 실패');return JSON.parse(await v.text())}
- return r.json()
+ const result=await r.json();if(result.hold)throw Error(result.hold);return result
 }
 function png(s){
  if(typeof s!=='string'||!s.startsWith('data:image/png;base64,'))throw Error('PNG 형식 오류');
@@ -86,7 +87,7 @@ function renderRows(res){
  for(const row of res.rows){
   const id=row.id,m=row.meta,article=document.createElement('article'),div=document.createElement('div'),title=document.createElement('strong'),p=document.createElement('p'),actions=document.createElement('div');actions.className='tools';
   title.textContent=row.date+' · '+m.recipient+' · '+m.qty+'장 · '+(row.received?'수신 완료':'미수신');
-  p.textContent=[id,m.spec,m.kind==='order'?'주문번호 '+m.orderNo:'상담',m.email,m.day?'희망일 '+m.day:'',m.memo].filter(Boolean).join('  /  ');
+  p.textContent=[id,m.staff?'상담 · 직원 접수':'Free',m.spec,m.kind==='order'?'주문번호 '+m.orderNo:'상담',m.email,m.day?'희망일 '+m.day:'',m.memo].filter(Boolean).join('  /  ');
   div.append(title,p,actions);article.append(div);rows.append(article);
   const edit=document.createElement('a');edit.href='/designer#receipt-'+id;edit.target='_blank';edit.rel='noopener';edit.textContent='편집본 열기';actions.append(edit);
   const sel=document.createElement('select');sel.ariaLabel='제작 상태 '+id;
@@ -104,7 +105,7 @@ function renderRows(res){
 async function refresh(){
  if(busy)return;busy=true;
  try{
- const res=await api('list'),pending=res.rows.filter(x=>!x.received),snapshot=JSON.stringify(res);
+ const res=await api('list'),pending=res.rows.filter(x=>!x.received&&x.status!=='revision'),snapshot=JSON.stringify(res);
  C('cakeCount').textContent='· 미수신 '+pending.length+'건';
  if(last!==snapshot){renderRows(res);last=snapshot}
  msg((folder?'자동 수신 중 · '+folder.name:'수동 수신')+'  /  접수 '+res.rows.length+'건  /  주문 확인·제작 '+res.rows.filter(r=>['confirmed','making','done'].includes(r.status)).length+'건  /  오늘 편집본 저장 요청 '+res.saved+'명 (통계 동의자)');
@@ -127,5 +128,6 @@ C('pauseCake').onclick=()=>{clearInterval(timer);folder=null;C('pauseCake').hidd
 C('refreshCake').onclick=()=>{last=null;refresh()};
 C('cakeInbox').ontoggle=()=>{if(C('cakeInbox').open)refresh()};
 if(location.hash==='#orders')C('cakeInbox').open=true;
+/* STAFF_PANEL */
 })();
 </script>

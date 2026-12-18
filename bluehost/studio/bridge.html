@@ -1,0 +1,250 @@
+<style>
+ #deskMount{border:1px solid #e4c6d1;background:white;border-radius:14px;margin:18px 0;padding:14px;overflow-wrap:anywhere}
+ #deskMount .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:10px 0}
+ #deskMount label{display:block;font-size:13px;font-weight:600;margin:6px 0;min-width:0}
+ #deskMount input:not([type=checkbox]),#deskMount select,#deskMount textarea{display:block;box-sizing:border-box;width:100%;min-width:0;padding:9px 7px;border:1px solid #dabac7;border-radius:8px;background:#fffafd;color:#42142a;font-size:14px;margin-top:5px}
+ #deskMount input[type=checkbox]{width:auto;vertical-align:middle}
+ #deskMount h3{margin:20px 0 6px;font-size:16px;color:#70213c}
+ #deskMount [aria-pressed=true],#deskMount .go{background:#69233d;color:#fff}
+ #deskMount button:disabled{opacity:.5;cursor:default}
+ #deskMount img{max-width:100%;max-height:480px}
+ #deskMount .proof{padding:12px;border-radius:10px;background:#f9edf2}
+ #deskMount button{max-width:100%;white-space:normal}
+ #deskMount #deskNotice{color:#8b163c;font-size:15px;font-weight:bold;position:sticky;bottom:0;background:#fff4f7;padding:8px}
+ </style>
+ <details id="deskPanel"><summary>상담에서 제작까지 · 케익살롱</summary>
+ <p>판매점 cake 전용 · 판매자센터에서 직접 확인한 주문만 연결하세요. 답변은 초안이며 고객에게 전송되지 않습니다.</p>
+ <h3>01　주문 찾기</h3>
+ <div class="grid"><label>Mac 주문 목록 (.json)<input type="file" id="deskFile" accept=".json"></label>
+ <label>상담 문안 3차 검토본 (.html)<input id="deskLibrary" type="file" accept=".html"></label></div>
+ <p id="deskLib">문안 파일은 이 탭에서만 읽습니다.</p>
+ <div id="deskQueue" class="tools"></div>
+ <div class="grid">
+ <label>상품주문번호<input id="dId" inputmode="numeric" maxlength="16"></label>
+ <label>주문번호<input id="dOrder" inputmode="numeric" maxlength="16"></label>
+ <label>수령인<input id="dRecipient" maxlength="32"></label>
+ <label>주문자 · 확인한 경우만<input id="dOrderer" maxlength="32"></label>
+ <label>출력 규격<select id="dSpec"><option>A4</option><option value="55">55mm 원형</option><option value="35">35mm 원형</option><option>130+띠지</option><option>띠지</option></select></label>
+ <label>전체 주문 매수<input id="dQty" type="number" min="1" max="9999"></label>
+ <label>분할 번호<input id="dPart" type="number" min="1" value="1"></label>
+ <label>이 시안 인쇄 매수<input id="dSheets" type="number" min="1" value="1"></label>
+ <label>판매자센터 상태<select id="dStatus"><option>미확인</option><option>발송대기</option><option>취소·교환·변경</option></select></label></div>
+ <p id="deskSummary"></p>
+ <h3>02　상담과 원본</h3>
+ <label>문의 요지 · 연락처 제외, 서버에 저장되지 않습니다<input id="dQuery" maxlength="150"></label>
+ <div class="proof"><strong>추천 답변 초안</strong><p id="dSuggest"></p><p id="dExample"></p></div>
+ <div class="tools"><button id="dIssue">메일용 코드 받기</button><input id="dCode" maxlength="12" placeholder="일회용 코드" aria-label="일회용 코드"><button id="dFind">주문 후보 조회 · 코드 사용</button></div>
+ <p id="dCandidate"></p>
+ <div class="grid"><label>수신 경로<select id="dVia"><option>톡톡</option><option>다음메일</option><option>직접 전달</option></select></label>
+ <label>메시지 ID 또는 전달 기록 번호<input id="dMid" maxlength="96"></label>
+ <label>발신자 별칭 · 메일 필수<input id="dSender" maxlength="80"></label>
+ <label>원본 추가 · JPG, PNG, WebP<input id="dFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple></label></div>
+ <div id="dAssets"></div>
+ <label>제작 메모 · 파일 교체 지시와 배치 근거<textarea rows="2" id="dMemo" maxlength="300"></textarea></label>
+ <label><input type="checkbox" id="dRights"> 원본 사용 권한과 필요한 개인정보 동의 근거를 확인했습니다.</label>
+ <label><input type="checkbox" id="dMatch"> 판매점·옵션·수령인과 발신자, 최종 파일·장별 배치를 원래 상담에서 대조했습니다.</label>
+ <label><input type="checkbox" id="dReplace"> 기존 건의 수정 지시를 확인했습니다. 이전 승인을 해제하고 새 버전을 만듭니다.</label>
+ <p>아래 버튼을 누르면 원본과 주문 정보가 비공개 저장됩니다. 미접수 시안은 7일, 접수본은 최대 90일 보관합니다. 혼합 배치는 같은 시트에 나눠 넣습니다. 서로 다른 장은 분할 번호를 바꿔 등록하세요.</p>
+ <div class="tools"><button id="dStage" class="go">직원 시안 저장</button><button id="dClear">입력 비우기</button></div>
+ <div class="grid"><label>기존 Free 접수번호<input id="dCs" placeholder="CS-…" maxlength="19"></label></div>
+ <button id="dLink">Free 접수 연결 · 새 접수 없음</button>
+ <h3>03　시안 검수와 제작 접수</h3>
+ <button id="dRefresh">저장 결과 다시 조회</button><div class="tools" id="dHistory"></div>
+ <div id="dProof"></div><p id="deskNotice" role="status">접수 전에 판매자센터에서 취소·교환·수량 변경을 재확인하세요.</p>
+ </details>
+<script>
+(()=>{
+ let assets=new Map(),library=[],selected=null,epoch=0,loading=false,blocked=false,rows=[],focus=0;
+ const val=k=>C('d'+k).value.trim(),yes=k=>C('d'+k).checked,tell=t=>C('deskNotice').textContent=t;
+ const fields=['Id','Order','Recipient','Orderer','Spec','Qty','Part','Sheets','Status'];
+ const field=k=>k[0].toLowerCase()+k.slice(1);
+ function order(){
+  return Object.fromEntries([['shop','cake'],...fields.map(k=>[field(k),['Qty','Part','Sheets'].includes(k)?Number(val(k)):val(k)])]);
+ }
+ const valid=o=>o.shop==='cake'&&['id','order'].every(k=>typeof o[k]==='string'&&/^\d{16}$/.test(o[k]))&&
+  typeof o.recipient==='string'&&!!o.recipient.trim()&&o.recipient.length<=32&&typeof o.orderer==='string'&&o.orderer.length<=32&&
+  ['A4','35','55','130+띠지','띠지'].includes(o.spec)&&o.status==='발송대기'&&
+  [o.part,o.qty,o.sheets].every(n=>Number.isInteger(n)&&n>0&&n<=o.qty&&n<=9999);
+ function requireOrder(){
+  const o=order();if(!valid(o))throw Error('발송대기 주문의 전체 번호·수령인·수량과 매수를 확인하세요.');
+  return o
+ }
+ const label=o=>o.recipient+' · '+o.spec+(/^\d+$/.test(o.spec)?'mm':'')+' '+o.sheets+'장 / '+o.id.slice(-5)+'-'+o.part;
+ const count=o=>({'55':12,'35':35,'130+띠지':4,'띠지':3}[o.spec]||1);
+ function resetApproval(){
+  epoch++;C('dMatch').checked=C('dRights').checked=C('dReplace').checked=false;
+  C('dProof').replaceChildren();
+ }
+ function clearSources(){
+  assets.clear();selected=null;resetApproval();
+  for(const k of ['Memo','Query','Mid','Sender','Cs','Files','Code'])C('d'+k).value='';
+  C('dCandidate').textContent='';draw();
+ }
+ function select(o,d=null){
+  clearSources();selected=d;
+  for(const k of fields)C('d'+k).value=o[field(k)]??'';
+  C('dMemo').value=d?.info.memo||'';draw();
+ }
+ function suggest(){
+  const q=val('Query'),o=order(),handoff=/프린터|반송|반품|환불|교환|취소/.test(q);
+  C('dSuggest').textContent=handoff?'담당자 확인이 필요합니다. 자동 답변을 보류합니다.':
+   !valid(o)?'구매 전 문의는 주문과 분리해 주세요. 주문하셨다면 상품주문번호와 규격을 알려주시겠어요?':
+   !assets.size?'인쇄할 원본 사진을 보내 주세요. 메일로 보내셨다면 제목을 알려 주세요.':
+   assets.size>1?'여러 사진의 배치를 확인할게요. 한 장에 함께 넣을지, 사진별로 몇 장씩 인쇄할지 알려 주세요.':
+   '사진과 주문 규격을 대조한 후 제작 가능 여부를 안내드리겠습니다.';
+  const words=q.split(/\s+/).filter(x=>x.length>1);
+  const hit=!handoff&&words.length&&library.find(d=>words.every(w=>String(d.t).includes(w)));
+  C('dExample').textContent=hit?'이전 문안 #'+hit.n+' · 현재 조건을 확인한 뒤 사용하세요.\n'+hit.r:'';
+ }
+ function draw(){
+  const o=order(),box=C('dAssets');box.replaceChildren();
+  C('deskSummary').textContent=valid(o)?'주문 '+o.qty+'장 · 이 시안 '+count(o)+'칸 × '+o.sheets+'장 = '+count(o)*o.sheets+'칸':'주문 정보 확인 전 · 제작 보류';
+  for(const [sha,a] of assets){
+   const row=document.createElement('p'),pic=document.createElement('img');pic.alt='선택한 원본';pic.src=a.data;
+   row.append(pic,document.createTextNode(' '+a.name+' · '+a.w+'×'+a.h+' · '+sha.slice(0,10)+' · '+a.sources.map(s=>s.via).join(' / ')));
+   button(row,'선택에서 제외',async()=>{assets.delete(sha);resetApproval();draw()});box.append(row);
+  }
+  suggest()
+ }
+ function listen(id,fn){
+  C(id).onclick=async e=>{
+   const b=e.currentTarget;b.disabled=true;
+   try{await fn()}catch(err){tell(err.message)}finally{b.disabled=false}
+  }
+ }
+ const key=d=>({task:d.task,rev:d.rev});
+ async function write(action,data){
+  if(blocked)throw Error('저장 결과를 목록에서 먼저 확인하세요.');
+  blocked=true;
+  try{
+   const v=await api(action,data);blocked=false;return v
+  }catch(e){throw Error(e.message+' 재시도 전에 저장 결과를 다시 조회하세요.')}
+ }
+ C('deskFile').onchange=async e=>{
+  try{
+   C('deskQueue').replaceChildren();select({part:1,sheets:1,status:'미확인',spec:'A4'});
+   const f=e.target.files[0];if(!f||f.size>500000)throw Error();
+   const batch=JSON.parse(await f.text());
+   if(!Array.isArray(batch)||!batch.length||batch.length>200)throw Error();
+   const list=batch.map(o=>({...o,sheets:o.sheets??o.qty}));
+   if(!list.every(valid)||new Set(list.map(o=>o.id+'-'+o.part)).size!==list.length)throw Error();
+   const q=C('deskQueue');q.replaceChildren();
+   for(const o of list)button(q,label(o),async()=>{select(o);tell('첨부는 이 주문에만 연결됩니다.')});
+   select(list[0]);tell(list.length+'건을 불러왔습니다. 판매자센터에서 현재 상태를 다시 확인하세요.');
+  }catch{tell('케익살롱의 발송대기 주문과 중복 여부를 확인하세요.')}
+ };
+ C('deskLibrary').onchange=async e=>{
+  library=[];
+  try{
+   const f=e.target.files[0];
+   if(!f||f.size>10000000||await hash(f)!=='e78e67ade801d21b6f03a0bf37236034b7affa6cf7059bf01f00a0d5c84f8732')throw Error();
+   const data=JSON.parse((await f.text()).split('<script id="content" type="application/json">')[1].split('</scr'+'ipt>')[0]).data;
+   if(data.length!==960||data.filter(d=>d.r).length!==412)throw Error();
+   library=data.filter(d=>d.r&&!/접수|잘 받|받았|수신|완료|발송|배송|프린터|반송|입금|송장/.test(d.r));
+   C('deskLib').textContent='검토본 960건 · 문안 412건 중 수신·발송 등 확정 표현 제외 · 보류 548건';suggest()
+  }catch{C('deskLib').textContent='승인된 3차 검토본을 선택하세요.';suggest()}
+ };
+ C('dFiles').onchange=async e=>{
+  const files=Array.from(e.target.files);e.target.value='';
+  if(loading)return;
+  loading=true;resetApproval();const turn=epoch;
+  try{
+   requireOrder();
+   const via=val('Via'),mid=val('Mid'),sender=val('Sender');
+   if(!mid||(via==='다음메일'&&!sender))throw Error('전달 기록 번호와 메일 발신자를 먼저 입력하세요.');
+   const next=structuredClone(assets);
+   for(const f of files){
+    if(f.size>15*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('사진은 JPG, PNG, WebP로 장당 15MB까지 가능합니다.');
+    const sha=await hash(f);
+    if(!next.has(sha)){
+     if(next.size>=8)throw Error('최대 8개까지 선택할 수 있습니다.');
+     const b=await createImageBitmap(f),w=b.width,h=b.height;b.close();
+     if(w*h>16000000)throw Error('사진 한 장은 1,600만 화소까지 가능합니다.');
+     const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+     next.set(sha,{name:f.name,w,h,data,sources:[]})
+    }
+    const a=next.get(sha);if(!a.sources.some(s=>s.via===via&&s.mid===mid))a.sources.push({via,mid,sender,sha});
+   }
+   if(turn!==epoch)return;
+   assets=next;draw();tell('원본 '+assets.size+'개 · 같은 파일은 출처만 추가했습니다. 서버 저장 전입니다.');
+  }catch(err){tell(err.message||'원본 파일을 열지 못했습니다.')}finally{loading=false}
+ };
+ function draft(o){
+  const src=[...assets.values()],n=src.length;
+  if(loading||!n)throw Error('원본을 먼저 선택하세요.');
+  if(new Set(src.map(a=>a.name)).size!==n)throw Error('같은 이름의 서로 다른 파일입니다. 교체 지시를 확인한 뒤 최종본만 남겨 주세요.');
+  if((n>Math.min(3,count(o))&&o.spec!=='130+띠지')||(o.spec==='130+띠지'&&(n<2||n>4)))throw Error('규격과 장별 배치를 확인하세요. 조합은 윗면과 띠지 순서로 넣어 주세요.');
+  if(n>1&&!val('Memo'))throw Error('배치 요청을 메모에 적어 주세요.');
+  const circle=['35','55'].includes(o.spec),mix=o.spec==='130+띠지';
+  const layers=src.map((a,i)=>({id:'image-'+(i+1),imageName:a.name,data:a.data,fitMode:'fit',zoom:1,rotation:0,offsetXmm:0,offsetYmm:0,autoStrip:true}));
+  const s={template:circle?'circle':mix?'mix':o.spec==='띠지'?'strip':'single',pageSize:'A4',orientation:'portrait',circleDiameterMm:circle?Number(o.spec):55,circleLayoutMode:circle?'standard':'custom',circleCount:1,circleDiametersMm:[],circlePresetId:'',circleAssignments:{},showSafeArea:true,showScaleBar:false,freeCircleLimitAccepted:true,activeLayerIndex:0,layers};
+  for(let i=0;i<count(o);i++)s.circleAssignments[i]=layers[circle?Math.floor(i*n/count(o)):Math.min(i,n-1)].id;
+  return {format:'cake-salon-free',version:1,recipient:o.recipient,orderer:o.orderer,background:circle?'edge':'off',spec:o.spec,created:Date.now(),s}
+ }
+ function checked(){
+  const o=requireOrder();
+  if(!yes('Match')||!yes('Rights'))throw Error('원본 사용 근거와 주문 대조를 먼저 확인하세요.');
+  if(selected&&(selected.info.order.id!==o.id||selected.info.order.part!==o.part))throw Error('다른 주문은 목록에서 다시 선택하세요.');
+  return {order:o,rev:selected?.rev||0,rights:true,matched:true,memo:val('Memo'),replace:yes('Replace')}
+ }
+ async function history(){
+  const token=++focus;
+  const result=await api('deskList');if(token!==focus)return;
+  rows=result.rows;blocked=false;
+  const box=C('dHistory');box.replaceChildren();C('dProof').replaceChildren();
+  const states={draft:'편집 대기',proof:'검수 대기',linked:'Free 연결',accepted:'접수 완료'};
+  for(const d of rows){
+   button(box,label(d.info.order)+' · v'+d.rev+' '+states[d.state]+(d.cs?' '+d.cs:''),async()=>{try{await inspect(d)}catch(e){tell(e.message)}});
+  }
+  if(!rows.length)box.textContent='저장한 직원 시안이 없습니다.';
+ }
+ async function inspect(d){
+  select(d.info.order,d);const box=C('dProof'),turn=epoch;
+  if(['accepted','linked'].includes(d.state)){tell('접수번호 '+d.cs+' · 수신과 제작 상태는 아래 접수함에서 확인하세요.');return}
+  const a=document.createElement('a');a.textContent='디자인 스튜디오에서 편집';a.target='_blank';a.rel='noopener';a.href='/designer#receipt-staff-'+d.task+'-'+d.rev;box.append(a);
+  tell('편집 후 검수용 시안을 저장하고 이곳에서 다시 조회하세요.');
+  if(d.state!=='proof')return;
+  C('dStatus').value='미확인';draw();
+  const packet=await api('deskRead',key(d));if(turn!==epoch)return;
+  if(packet.state!=='proof'){tell('현재 버전을 다시 조회하세요.');return}
+  const pic=document.createElement('img');pic.src=packet.project.preview;pic.alt='승인할 인쇄 시안';
+  const sources=document.createElement('p');
+  sources.textContent=packet.info.sources.map(s=>s.via+' · '+s.mid+(s.sender?' / '+s.sender:'')+' · '+s.sha.slice(0,10)).join('\n');
+  box.append(sources);
+  const check=document.createElement('label'),agree=document.createElement('input');agree.type='checkbox';
+  check.append(agree,document.createTextNode(' 위 상태를 다시 ‘발송대기’로 선택하고 판매자센터에서 방금 주문·수량·취소 여부를 재조회했고 인쇄본의 배치와 이름, 재단선을 확인했습니다.'));
+  box.append(document.createElement('p'),pic);
+  button(box,'인쇄 크기 PNG 확인',async()=>download(png(packet.png),'review-v'+d.rev+'.png'));
+  box.append(check);
+  button(box,'이 버전으로 제작 접수',async()=>{
+   try{
+    if(turn!==epoch||val('Status')!=='발송대기'||!agree.checked)throw Error('주문과 시안을 다시 대조하세요.');
+    const result=await write('deskApprove',{...key(d),proof:packet.info.proof,order:requireOrder(),review:true});
+    await history();
+    if(!rows.some(v=>v.task===d.task&&v.cs===result.id&&v.state==='accepted'))throw Error('접수 결과를 재조회하세요.');
+    tell('제작 접수 '+result.id+' · 인쇄 및 발송 전');await refresh()
+   }catch(e){tell(e.message)}
+  })
+ }
+ async function stage(link){
+  const data=checked();
+  if(link){if(assets.size)throw Error('첨부가 있는 작업은 기존 접수와 합치지 않습니다.');data.cs=val('Cs')}
+  else{data.project=draft(data.order);data.sources=[...assets.values()].flatMap(a=>a.sources)}
+  if(new Blob([JSON.stringify(data)]).size>24*1024*1024)throw Error('전체 전송 용량을 24MB 이내로 줄여 주세요.');
+  const turn=epoch,r=await write(link?'deskLink':'deskStage',data);
+  await history();const current=rows.find(d=>d.task===r.task&&d.rev===r.rev);
+  if(!current)throw Error('버전을 다시 조회하세요.');
+  if(turn===epoch)await inspect(current)
+ }
+ listen('dStage',()=>stage(false));listen('dLink',()=>stage(true));
+ listen('dRefresh',async()=>{await history();tell('현재 저장 목록에서 검수할 시안을 선택하세요.')});
+ listen('dClear',async()=>select({part:1,sheets:1,status:'미확인',spec:'A4'}));
+ listen('dIssue',async()=>{const t=epoch,r=await write('deskCode',{order:requireOrder()});if(t===epoch)C('dCandidate').textContent='메일 제목에 [시안 '+r.code+']을 넣어 원본을 보내 주세요. · 24시간 1회 조회용'});
+ listen('dFind',async()=>{const r=await write('deskFind',{code:val('Code')});C('dCandidate').textContent='후보만 표시 · '+label(r.candidate)+' · 원래 상담방에서 직접 확인하세요.'});
+ for(const k of fields)C('d'+k).oninput=()=>{if(k==='Status'&&val('Status')==='발송대기'){draw();return}
+  if(['Id','Order','Recipient','Spec','Part'].includes(k))clearSources();else resetApproval();draw()};
+ C('dQuery').oninput=suggest;C('dMemo').oninput=resetApproval;
+ C('deskPanel').ontoggle=()=>{if(C('deskPanel').open)history().catch(e=>tell(e.message))};
+ draw();
+})();
+</script>

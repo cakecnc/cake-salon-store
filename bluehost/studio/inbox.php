@@ -18,12 +18,12 @@ function cakeText(mixed $v,int $max,bool $empty=false):string{
  return trim($v);
 }
 $action=$_SERVER['HTTP_X_CAKE_ACTION'];
-if(!in_array($action,['submit','saved','list','get','received','change','remove'],true))stop(400);
+if(!in_array($action,['submit','saved','list','get','received','change','remove','deskStage','deskList','deskCode','deskFind','deskRead','deskLink','deskProof','deskApprove'],true))stop(400);
 $manager=allowedAdmin();
 if(!in_array($action,['submit','saved'],true)&&!$manager)stop(403);
 $customer=$_SESSION['key'];$mail=$_SESSION['mail'];$opt=!empty($_SESSION['analytics']);
 if($action==='saved'&&!$opt)stop(403);
-$cap=$action==='submit'?25165824:2048;
+$cap=in_array($action,['submit','deskStage','deskProof'],true)?25165824:(str_starts_with($action,'desk')?8192:2048);
 if((int)($_SERVER['CONTENT_LENGTH']??0)>$cap)stop(413);
 if($action==='submit'){
  $minute=intdiv(time(),60);
@@ -39,10 +39,18 @@ unset($raw);
 $cq=new PDO('sqlite:'.STORAGE.'/cake-jobs.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $cq->exec("PRAGMA busy_timeout=6000;PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,owner TEXT,stamp INTEGER,expires INTEGER,meta TEXT,status TEXT,received INTEGER DEFAULT 0,opened INTEGER DEFAULT 0,bytes INTEGER,payload BLOB);
+CREATE TABLE IF NOT EXISTS desk(task TEXT,line TEXT,rev INTEGER,state TEXT,info TEXT,body BLOB,expires INTEGER,cs TEXT,PRIMARY KEY(task,rev));
+CREATE INDEX IF NOT EXISTS desk_cs ON desk(cs);
+CREATE TABLE IF NOT EXISTS hints(code TEXT PRIMARY KEY,task TEXT UNIQUE,info TEXT,expires INTEGER);
 CREATE INDEX IF NOT EXISTS exp ON jobs(expires);
 CREATE TABLE IF NOT EXISTS counts(day TEXT,owner TEXT,PRIMARY KEY(day,owner));");
 $now=time();$today=date('Y-m-d');
 cakeQuery('DELETE FROM jobs WHERE expires<=?',[$now]);cakeQuery('DELETE FROM counts WHERE day<?',[date('Y-m-d',$now-30*86400)]);
+cakeQuery('DELETE FROM hints WHERE expires<=?',[$now]);
+cakeQuery("DELETE FROM desk WHERE task IN (SELECT d.task FROM desk d WHERE d.rev=(SELECT max(rev) FROM desk v WHERE v.task=d.task) AND (d.expires<=? OR (d.cs IS NOT NULL AND NOT EXISTS (SELECT 1 FROM jobs WHERE id=d.cs))))",[$now]);
+cakeQuery('DELETE FROM desk WHERE expires<=?',[$now]);
+/* STAFF_BRIDGE */
+if(str_starts_with($action,'desk'))deskRun($action,$req);
 if($action==='saved'){cakeQuery('INSERT OR IGNORE INTO counts VALUES(?,?)',[$today,$customer]);replyCake(['ok'=>true]);}
 if($action==='submit'){
  $key=$req['id']??null;if(!is_string($key)||!preg_match('/^[a-f0-9-]{36}$/D',$key))stop(400);
@@ -87,19 +95,24 @@ if($action==='list'){
 }
 $id=$req['id']??null;if(!is_string($id)||!preg_match('/^CS-[A-F0-9]{16}$/D',$id))stop(400);
 if(!cakeQuery('SELECT 1 FROM jobs WHERE id=?',[$id])->fetchColumn())stop(404);
-if($action==='remove'){cakeQuery('DELETE FROM jobs WHERE id=?',[$id]);replyCake(['ok'=>true]);}
-if($action==='received'){cakeQuery('UPDATE jobs SET received=? WHERE id=?',[$now,$id]);replyCake(['ok'=>true]);}
+if($action==='remove'){
+ $cq->exec('BEGIN IMMEDIATE');
+ cakeQuery('DELETE FROM desk WHERE task IN (SELECT task FROM desk WHERE cs=?)',[$id]);
+ cakeQuery('DELETE FROM jobs WHERE id=?',[$id]);$cq->exec('COMMIT');replyCake(['ok'=>true]);}
+$cq->exec('BEGIN IMMEDIATE');
+if(cakeQuery("SELECT 1 FROM desk WHERE cs=? AND state IN ('draft','proof') AND rev=(SELECT max(rev) FROM desk d WHERE d.task=desk.task)",[$id])->fetchColumn())stop(409);
+if($action==='received'){cakeQuery('UPDATE jobs SET received=? WHERE id=?',[$now,$id]);$cq->exec('COMMIT');replyCake(['ok'=>true]);}
 if($action==='change'){
  $state=$req['status']??'';
  if(!in_array($state,['new','revision','confirmed','making','done'],true))stop(400);
  cakeQuery("UPDATE jobs SET status=?,expires=CASE WHEN ?='done' THEN min(expires,CAST(? AS INTEGER)) ELSE expires END WHERE id=?",[$state,$state,$now+2592000,$id]);
- replyCake(['ok'=>true]);
+ $cq->exec('COMMIT');replyCake(['ok'=>true]);
 }
 if($action==='get'){
  $enc=cakeQuery('SELECT payload FROM jobs WHERE id=?',[$id])->fetchColumn();
  $data=sodium_crypto_secretbox_open(substr($enc,24),substr($enc,0,24),vault());
  if(!$data)stop(503);
  cakeQuery('UPDATE jobs SET opened=? WHERE id=?',[$now,$id]);
- header('Content-Type: application/json');header('X-Cake-Hash: '.hash('sha256',$data));echo $data;exit;
+ $cq->exec('COMMIT');header('Content-Type: application/json');header('X-Cake-Hash: '.hash('sha256',$data));echo $data;exit;
 }
 stop(400);
