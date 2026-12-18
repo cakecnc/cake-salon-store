@@ -153,29 +153,46 @@ sub("$('workspaceRecipient').value=v.recipient;", """$('workspaceRecipient').val
  if($('workspaceOrderer'))$('workspaceOrderer').value=v.orderer||'';""")
 sub("['workspaceRecipient','workspaceFill'])$(id).addEventListener(id==='workspaceRecipient'?",
     "['workspaceRecipient','workspaceOrderer','workspaceFill'])$(id)?.addEventListener(id!=='workspaceFill'?")
-sub('const name=workspaceValues().recipient;if(!name)return null;', '''const {recipient,orderer}=workspaceValues();
- const name=printNameText(recipient,orderer);if(!name)return null;''')
+sub('function workspaceLabel(){', '''function proPrintNames(){
+ const {recipient,orderer}=workspaceValues();
+ printNameText(recipient,orderer); // Keep the shared per-field validation.
+ return [recipient && '수령인 '+recipient,orderer && '주문자 '+orderer].filter(Boolean).join('　');
+}
+function workspaceLabel(){''')
+sub('const name=workspaceValues().recipient;if(!name)return null;', 'const name=proPrintNames();if(!name)return null;')
 start=s.index(' const data=new Float32Array(rows)',s.index('function workspaceLabel()'))
 end=s.index('function workspacePreflight()',start)
-s=s[:start]+''' return rightLabelBox(rust,rows,current.pageWidth,current.pageHeight,name,mixedSheet());
+s=s[:start]+''' // Reserve the full enlarged line height through the normal collision checks.
+ const mixed=mixedSheet(), count=Array.from(name).length;
+ const available=(mixed?147:current.pageHeight-5)-11;
+ const step=Math.min(4.9,available/count);
+ const cells=Math.ceil(count*step/4.2);
+ const box=rightLabelBox(rust,rows,current.pageWidth,current.pageHeight,'x'.repeat(cells),mixed);
+ const font=Math.min(4.2,step*.86,box[2]);
+ if(font<2.6||box[1]+count*step>(mixed?147:current.pageHeight-5))
+  throw Error('두 이름이 인쇄 여백보다 깁니다. 이름 길이를 확인하세요.');
+ box[4]=font;box[5]=step;
+ return box;
 }
 '''+s[end:]
 start=s.index(' const recipient=workspaceValues().recipient;',s.index('function drawWorkspaceRecipient'))
 end=s.index('const [x,y,w,,font,line]=workspaceLabel()',start)
 s=s[:start]+''' try{
- const {recipient,orderer}=workspaceValues(), text=printNameText(recipient,orderer);
+ const {recipient,orderer}=workspaceValues(), text=proPrintNames();
  const hint=$('recipientPreview');
  hint.textContent=[recipient && '수령인: '+recipient,orderer && '주문자: '+orderer].filter(Boolean).join(' · ');
  hint.hidden=!text;if(!text)return;
  '''+s[end:]
 sub('Array.from(workspaceValues().recipient).forEach','Array.from(text).forEach')
+sub("ctx.textBaseline='top';ctx.font='600 '+font+'px sans-serif'", "ctx.textBaseline='middle';ctx.font='600 '+font+'px sans-serif'")
+sub('x+w/2,y+.3+i*line,font','x+w/2,y+(i+.5)*line,font')
 source[file] = s
 
 file = 'index.html'
 s = source[file]
 sub('workspace.css?v=2026111503','workspace.css?v=20261218pro')
 sub('15MB·1600만 화소 이하.', '사진 수 제한 없이 추가할 수 있어요. 기기 메모리에 따라 큰 파일은 나눠 작업하세요.')
-sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218pro')
+sub('workspace.mjs?v=20261207feed1','workspace.mjs?v=20261218names')
 sub('수령인과 원형 배경','수령인·주문자와 원형 배경')
 sub('이미지와 입력한 수령인 이름이 포함됩니다.', '이미지와 입력한 수령인명·주문자명이 포함됩니다.')
 sub('배송정보에서 확인한 수령인<input id="workspaceRecipient"', '<span>수령인명</span><input id="workspaceRecipient"')

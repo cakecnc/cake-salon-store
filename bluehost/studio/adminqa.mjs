@@ -22,5 +22,28 @@ for(const [k,v] of a){const data=Buffer.from(v,'base64');console.log(k.slice(-9)
  assert.deepEqual(req.project.s.stripTurns,[0,90,0,0]);
  assert.deepEqual(project.imageTransforms.map(t=>t.imageRotation),project.imageSlots.map((slot,i)=>(angles[slot]+(i===1?90:0)+360)%360))}
  if(k.endsWith('.pdf'))fs.writeFileSync('tests/receipt.pdf',data);if(k.endsWith('.cake'))assert.deepEqual(JSON.parse(data),req.project);if(k.endsWith('출력용.png'))assert.ok(data.equals(fs.readFileSync('tests/CakeSalonQA1216-mix.png')))}
-assert.equal(a.length,5);assert.deepEqual(errors,[]);console.log('PASS');
+assert.equal(a.length,5);
+await p.evaluate(()=>{
+ window.print=()=>{
+  const img=document.querySelector('#cakePrintPage');
+  window.printResult=[img.naturalWidth,img.naturalHeight,img.getAttribute('src').startsWith('blob:')];
+  // Keep a test copy to inspect Chrome's paged output after print() returns.
+  const clone=img.cloneNode();clone.src=window.testOriginal;document.body.append(clone);
+ };
+},null);
+await p.evaluate(data=>{window.testOriginal=data},req.png);
+await p.click('#cakeRows .printCake');
+await p.waitForFunction(()=>window.printResult);
+assert.deepEqual(await p.evaluate(()=>window.printResult),[2480,3508,true]);
+assert.equal(await p.locator('#cakePrintPage').count(),1);
+await p.locator('#cakePrintPage').evaluate(img=>img.decode());
+const printed=await p.pdf({preferCSSPageSize:true,printBackground:true,path:'tests/print-a4.pdf'});
+assert.equal((printed.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+await p.locator('#cakePrintPage').evaluate(e=>e.remove());
+assert.equal(received,1);
+await p.click('#cakeRows button:text-is("미리보기 · 파일")');
+await p.waitForSelector('#cakeRows img');
+assert.equal(await p.locator('#cakeRows .printCake').count(),1);
+assert.equal(await p.getByText('출력용.png',{exact:true}).count(),1);
+assert.deepEqual(errors,[]);console.log('PASS print A4 original, receipt files and manual state');
 }finally{await browser.close()}

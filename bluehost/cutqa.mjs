@@ -55,6 +55,7 @@ async function inspect(data,k,feed,nameX,letters){
     assert(Math.abs(stats.center-nameX)<.35);
     assert(stats.last>(letters===7?25:14));
     if(letters===3)assert(stats.last<24);
+    if(letters===15)assert(stats.last>37);
   }
 }
 const click=s=>p.locator(s).click();
@@ -109,7 +110,22 @@ try{
   }
   await load(converted);
   assert.equal(await p.inputValue('#workspaceOrderer'),'BBB');await proPNG('mix',5);
-  await p.fill('#workspaceOrderer','AAA');await proPNG('mix',5,3);
+  await p.fill('#workspaceOrderer','AAA');await proPNG('mix',5,15);
+  // Assert the actual printable strings and type size for a shared name.
+  await p.evaluate(()=>{
+    window.checkNames=[];
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(c,x,y,...rest){
+      if(this.canvas.width===2480 && Math.abs(x-145)<.01)window.checkNames.push([c,this.font]);
+      return draw.call(this,c,x,y,...rest)
+    }
+  });
+  await p.fill('#workspaceRecipient','김가람');await p.fill('#workspaceOrderer','김가람');
+  await proPNG('mix',5,15);
+  const trace=await p.evaluate(()=>window.checkNames);
+  assert(trace.map(v=>v[0]).join('').includes('수령인 김가람　주문자 김가람'));
+  assert(trace.some(v=>v[1].includes('4.19')||v[1].includes('4.2px')));
+  await p.fill('#workspaceRecipient','AAA');await p.fill('#workspaceOrderer','AAA');
   const saved=JSON.parse(await download('saveProject'));
   assert.equal(saved.workspace.orderer,'AAA');
   await p.fill('#workspaceOrderer','');await load(saved);assert.equal(await p.inputValue('#workspaceOrderer'),'AAA');
