@@ -1,0 +1,39 @@
+.exhibit .cc-cake-visual[data-slide] {
+  grid-area: 1 / 1;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+.exhibit [data-slide="hidden"], .exhibit [data-slide="leave"] { visibility: hidden }
+.exhibit .dessert-toggle {
+  position: absolute; inset: 1% auto auto 1%;
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid #ffd4e066;
+  background: #31061299; color: #fff2d9; cursor: pointer;
+  font-size: 16px; line-height: 1; z-index: 1;
+}
+.exhibit .dessert-toggle:hover { border-color: #f5cf95 }
+.exhibit .dessert-toggle:focus-visible { outline: 3px solid #f5cf95; outline-offset: 2px }
+.exhibit [data-paused="true"] .cc-cake-visual img { animation-play-state: paused }
+@media (prefers-reduced-motion: no-preference) {
+  .exhibit [data-slide="enter"] { animation: dessert-arrive 1450ms cubic-bezier(.45,0,.22,1) both }
+  .exhibit [data-slide="leave"] { animation: dessert-depart 1350ms cubic-bezier(.35,0,.36,1) both }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exhibit .cc-cake-visual img { animation: none }
+}
+@keyframes dessert-depart {
+  0% { visibility: visible; opacity: 1; transform: perspective(1100px) translate3d(0,0,0) rotateY(0) }
+  64% { opacity: 1 }
+  100% { visibility: hidden; opacity: 0; transform: perspective(1100px) translate3d(-62%,2%,-230px) rotateY(-74deg) }
+}
+@keyframes dessert-arrive {
+  0% { opacity: 0; transform: perspective(1100px) translate3d(62%,2%,-230px) rotateY(74deg) }
+  28% { opacity: .92 }
+  45% { opacity: 1 }
+  100% { opacity: 1; transform: perspective(1100px) translate3d(0,0,0) rotateY(0) }
+}
+/* Reserve the third line where localized copy wraps. Keep the link under the pointer. */
+.hero .lead .intro:lang(en) { min-height: 3lh }
+@media (max-width: 349px) {
+  .hero .lead .intro { min-height: 3lh }
+}
