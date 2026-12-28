@@ -1,0 +1,46 @@
+/* Make short contact links as easy to tap as the ordering controls. */
+.cake-editorial .fallback a,
+.cake-editorial .footer-business a,
+.cake-editorial .footer-labs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.cake-editorial .footer-business p:has(a) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cake-editorial :is(.fallback, .footer-business, .footer-labs) a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Retain the existing layout and visibility rules for collapsed menus. */
+.cake-editorial .mast :is(.brand, .studio, .menu-toggle, .theme-toggle, select, nav a),
+.cake-editorial :is(.links a, .view, .note a, .hero-wave-toggle),
+.cake-editorial #products .row .view,
+.cake-editorial #sheet-show :is(.cs-choices, .cs-steps) button,
+.cake-editorial .design-actions a,
+.cake-editorial .site-footer :is(.footer-mark, .footer-store) {
+  min-height: 44px;
+}
+.cake-editorial .mast :is(.theme-toggle, .menu-toggle, select, nav a),
+.cake-editorial .hero-wave-toggle {
+  min-width: 44px;
+}
+.cake-editorial .mast .theme-toggle {
+  justify-content: center;
+}
+.cake-editorial .site-footer :is(.footer-mark, .footer-store),
+.cake-editorial .design-actions a {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 350px) {
+  .cake-editorial .mast .brand { font-size: 22px; }
+  .cake-editorial .mast .tools { gap: 5px; }
+}
