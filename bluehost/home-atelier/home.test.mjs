@@ -79,6 +79,14 @@ test('all four languages cover the same labels, arrays and interpolation tokens'
   }
 });
 
+test('the cotton candy example uses the dessert label in each language', () => {
+  for (const [lang, t] of Object.entries(copy)) {
+    const cotton = t.types[6];
+    assert.equal(t.occasion[5], cotton, lang);
+    assert(t.idea[5].toLowerCase().includes(cotton.toLowerCase()), lang);
+  }
+});
+
 test('export keeps the original links, data documents, controls and motion code', t => {
   const base = process.env.CAKE_EXPORT;
   assert(base, 'Set CAKE_EXPORT to the verified pre-release export');
@@ -109,6 +117,12 @@ test('export keeps the original links, data documents, controls and motion code'
   assert(after.includes('PNG·JPG·PDF'));
   assert(after.includes('class="mobile at-store"'));
   assert.equal((after.match(/<a class="at-art"/g) || []).length, 3);
+  // Match the host's delegated mouse handler after server rendering.
+  const classes = Array.from(after.matchAll(/ class="([^"]+)"/g), m => m[1].split(/\s+/));
+  assert.equal(classes.filter(list => list.includes('product-card')).length, 3);
+  for (const photo of ['stage', 'at-story-photo']) {
+    assert(classes.some(list => list.includes(photo) && list.includes('inspiration-card')), photo);
+  }
   assert(after.includes('--theme-primary:#581B2A'));
   const urls = html => new Set(Array.from(html.matchAll(/<a [^>]*?href="([^"]+)"/g), node => node[1]));
   for (const href of urls(before)) assert(urls(after).has(href), 'Missing link ' + href);

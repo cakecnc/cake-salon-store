@@ -43,14 +43,14 @@ export default function createAtelier({
           </div>
         </div>
         <div className="exhibit">
-          <div className="stage" ref={cycle.stage} data-paused={cycle.paused}>
+          <div className="stage inspiration-card" ref={cycle.stage} data-paused={cycle.paused}>
             {cycle.slides(i => <Photo kind={heroOrder[i]} priority alt={t.photos[heroOrder[i]]} />)}
           </div>
           <div className="picks" role="group" aria-label={t.type}>
             {heroOrder.map((kind, i) =>
               <button key={kind} type="button" aria-pressed={i === slide}
                 onClick={() => { cycle.choose(i); plan.pick(kind); }}>
-                <img alt="" width="38" height="38" src={photos[kind][0]} />
+                <img alt="" width="40" height="30" src={photos[kind][0]} />
                 <span>{t.types[kind]}</span>
               </button>)}
           </div>
@@ -162,7 +162,7 @@ export default function createAtelier({
         <div className="at-control">
           <div className="at-kind"><label htmlFor="dessert-kind">{t.finder}</label>
             <div>
-              {kind < 3 && <img src={photos[kind][0]} alt="" loading="lazy" width="54" height="54" />}
+              {kind < 3 && <img src={photos[kind][0]} alt="" loading="lazy" width="52" height="39" />}
               <select id="dessert-kind" value={kind} onChange={e => pick(Number(e.target.value))}>
                 {t.types.map((label, i) => <option key={i} value={i}>{label}</option>)}
               </select>
@@ -221,12 +221,12 @@ export default function createAtelier({
       <div className="at-offers">
         {t.priceLabel.map((who, i) => {
           const link = [print, blank, '#business'][i];
-          return <article key={who} id={['print', 'a4', 'at-group'][i]}>
+          return <article key={who} className="product-card" id={['print', 'a4', 'at-group'][i]}>
             <a className="at-art" href={link} aria-label={[t.print, existing.options[1][4], t.nav[3]][i]}
               {...(i === 2 ? {} : out)}>
               {i === 2 ? <img src="/salon-20261213/cs-diecut-1ca2e01bedf0.webp" loading="lazy"
                 alt={t.example[2]} width="512" height="512" /> :
-                React.cloneElement(art[1 - i], { sizes: '(max-width: 760px) 40vw, 360px' })}
+                React.cloneElement(art[1 - i], { sizes: '(max-width: 760px) 91vw, 380px' })}
             </a>
             <div className="at-offer-body">
               <p className="eyebrow">{who}</p>
@@ -287,10 +287,13 @@ export default function createAtelier({
         <Heading label="DESIGN COLLECTION">{t.collection}</Heading>
         <div className="at-filter" role="group" aria-label={t.collection}>
           {t.occasion.map((name, i) => <button key={i} type="button" aria-pressed={index === i}
+            onPointerEnter={e => { if (e.pointerType === 'mouse') select(i); }}
             onClick={() => select(i)}>{name}</button>)}
         </div>
         <div className="at-story">
-          <img src={example.image} alt={t.example[index]} loading="lazy" width="480" height="360" />
+          <div className="at-story-photo inspiration-card">
+            <img src={example.image} alt={t.example[index]} loading="lazy" />
+          </div>
           <div>
             <div aria-live="polite" aria-atomic="true">
               <h3>{t.example[index]}</h3>
