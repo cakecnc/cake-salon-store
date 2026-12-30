@@ -159,7 +159,10 @@ test('export keeps the original links, data documents, controls and motion code'
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const out = path.join(temp, 'release');
   const hashes = build(base, out);
-  assert.equal(Object.keys(hashes).length, 6);
+  const tilt = Object.keys(hashes).find(f => f.startsWith('salon-tilt-'));
+  assert.ok(tilt, 'the homepage must load its own mouse tilt handler');
+  assert.equal(tilt, 'salon-tilt-' + hashes[tilt].slice(0, 16) + '.js');
+  assert.equal(Object.keys(hashes).length, 7);
   const js = Object.keys(hashes).find(f => f.startsWith('_next/') && f.endsWith('.js'));
   const cursor = Object.keys(hashes).find(f => f.startsWith('cursor-bloom-'));
   assert.equal(cursor, 'cursor-bloom-' + hashes[cursor].slice(0, 16) + '.js');
@@ -187,6 +190,11 @@ test('export keeps the original links, data documents, controls and motion code'
   const before = read(base, 'index.html');
   const after = read(out, 'index.html');
   assert(after.includes(css));
+  assert.equal(after.split('/' + tilt).length - 1, 1);
+  const media = '(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)';
+  const controller = read(out, tilt);
+  assert.ok(controller.includes(media) && read(out, css).includes(media));
+  assert.ok(controller.includes('event.pointerType !== "mouse"'));
   assert.equal(after.split('<script src="/' + cursor + '"').length - 1, 1);
   assert(after.includes('PNG·JPG·PDF'));
   assert(after.includes('class="mobile at-store"'));

@@ -19,8 +19,10 @@ const { renderToString } = await import('react-dom/server');
 
 const chunkDir = '_next/static/chunks/app/';
 const oldName = 'page-c28d470c4f3f736e.js';
+const oldTilt = 'salon-20261212/tilt-cbbfdf2944b4.js';
 const sourceHashes = {
   'index.html': 'fda8f728909a73beb6fc6c385cb0fdc7f6c6b130ffa525f66e8a2ed5f77f6263',
+  [oldTilt]: 'cbbfdf2944b4a53c049f9396f68fd939925915db045e3be255f40f7b45dcedf6',
   'cursor-bloom.js': 'eab1c45773c0de96efde357ffdf3fb8523fdd8d5a77419ee17374cedc643cba5',
   'index.txt': '9e37df6d33dae96b8e06a34bd16275513574d9aacd28a0112bea3a52840984f8',
   '__next.__PAGE__.txt': '098fca1073cb926e5636bbc2bd61fc8a35b82b5ef8448893ac8bd440d43a0c25',
@@ -144,17 +146,22 @@ function build(base, output) {
   assert(!fs.existsSync(output), 'Choose a new output directory');
   const js = compose(files[chunkDir + oldName]);
   const css = local('atelier.css');
+  // Keep the host's mouse-only angle calculations even when touch is the primary input.
+  const tilt = once(files[oldTilt], '(hover: hover) and (pointer: fine)',
+    '(any-hover: hover) and (any-pointer: fine)');
+  const tiltName = 'salon-tilt-' + hash(tilt).slice(0, 16) + '.js';
   const cursor = composeCursor(files['cursor-bloom.js']);
   const cursorName = 'cursor-bloom-' + hash(cursor).slice(0, 16) + '.js';
   const name = 'page-' + hash(js).slice(0, 16) + '.js';
   const stylesheet = 'salon-home-' + hash(css).slice(0, 16) + '.css';
   const { preloads, body } = render(js);
   assert.equal(preloads.replace(/<link rel="preload" as="image"[^>]*\/>/g, ''), '');
-  const changes = { [chunkDir + name]: js, [stylesheet]: css, [cursorName]: cursor };
+  const changes = { [chunkDir + name]: js, [stylesheet]: css, [cursorName]: cursor, [tiltName]: tilt };
   for (const file of ['index.html', 'index.txt', '__next.__PAGE__.txt']) {
     let text = files[file].replaceAll(oldName, name).replaceAll('/cursor-bloom.js', '/' + cursorName);
     assert.notEqual(text, files[file]);
     if (file === 'index.html') {
+      text = once(text, '/' + oldTilt, '/' + tiltName);
       position(text, '<main ');
       position(text, '</main>');
       text = text.replace(/<link rel="preload" as="image"[^>]*\/>/g, '');
