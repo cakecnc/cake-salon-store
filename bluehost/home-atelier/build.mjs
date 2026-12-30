@@ -8,6 +8,7 @@ import { runInNewContext } from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import orderRules from './size.cjs';
+import bindPhotoSound from './photo-sound.mjs';
 import copy from './copy.json' with { type: 'json' };
 
 // Use the production renderer for the same markup as the browser module.
@@ -20,6 +21,7 @@ const chunkDir = '_next/static/chunks/app/';
 const oldName = 'page-c28d470c4f3f736e.js';
 const sourceHashes = {
   'index.html': 'fda8f728909a73beb6fc6c385cb0fdc7f6c6b130ffa525f66e8a2ed5f77f6263',
+  'cursor-bloom.js': 'eab1c45773c0de96efde357ffdf3fb8523fdd8d5a77419ee17374cedc643cba5',
   'index.txt': '9e37df6d33dae96b8e06a34bd16275513574d9aacd28a0112bea3a52840984f8',
   '__next.__PAGE__.txt': '098fca1073cb926e5636bbc2bd61fc8a35b82b5ef8448893ac8bd440d43a0c25',
   [chunkDir + oldName]: 'c28d470c4f3f736e63e6cff4a3bd7228c2038e5a6bc61d0c58d16de0a176a063',
@@ -115,6 +117,23 @@ function render(chunk) {
   return { preloads: rendered.slice(0, main), body: rendered.slice(main) };
 }
 
+// Preserve the pinned bloom, oscillator and note sequence. Move sound off
+// touchstart/pointerdown so a single click unlocks audio on touch devices too.
+function composeCursor(source) {
+  let js = once(source, '  let lastToneAt = -Infinity;',
+    '  const noteSpacingMs = 400;\n  let lastToneAt = -Infinity;');
+  js = once(js, 'elapsed < 400', 'elapsed < noteSpacingMs');
+  js = once(js, 'const added = addBloom(touch, force);\n      if (force && added) playFluteTone();',
+    'addBloom(touch, force);');
+  js = once(js, 'if (addBloom(event, true)) playFluteTone();', 'addBloom(event, true);');
+  const marker = '  if (coarsePointer) {';
+  return once(js, marker, `  (${bindPhotoSound.toString()})({
+    play: playFluteTone,
+    context: () => audioContext,
+    remaining: () => noteSpacingMs - (performance.now() - lastToneAt)
+  });\n` + marker);
+}
+
 function build(base, output) {
   const files = {};
   for (const [file, digest] of Object.entries(sourceHashes)) {
@@ -125,13 +144,15 @@ function build(base, output) {
   assert(!fs.existsSync(output), 'Choose a new output directory');
   const js = compose(files[chunkDir + oldName]);
   const css = local('atelier.css');
+  const cursor = composeCursor(files['cursor-bloom.js']);
+  const cursorName = 'cursor-bloom-' + hash(cursor).slice(0, 16) + '.js';
   const name = 'page-' + hash(js).slice(0, 16) + '.js';
   const stylesheet = 'salon-home-' + hash(css).slice(0, 16) + '.css';
   const { preloads, body } = render(js);
   assert.equal(preloads.replace(/<link rel="preload" as="image"[^>]*\/>/g, ''), '');
-  const changes = { [chunkDir + name]: js, [stylesheet]: css };
+  const changes = { [chunkDir + name]: js, [stylesheet]: css, [cursorName]: cursor };
   for (const file of ['index.html', 'index.txt', '__next.__PAGE__.txt']) {
-    let text = files[file].replaceAll(oldName, name);
+    let text = files[file].replaceAll(oldName, name).replaceAll('/cursor-bloom.js', '/' + cursorName);
     assert.notEqual(text, files[file]);
     if (file === 'index.html') {
       position(text, '<main ');
@@ -157,4 +178,4 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   assert.equal(process.argv.length, 4, 'Usage: node build.mjs BASE NEW_OUTPUT');
   console.log(JSON.stringify(build(process.argv[2], process.argv[3]), null, 2));
 }
-export { build, sourceHashes };
+export { build, composeCursor, sourceHashes };

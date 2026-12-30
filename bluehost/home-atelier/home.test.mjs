@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { build, sourceHashes } from './build.mjs';
+import { runInNewContext } from 'node:vm';
+import { build, composeCursor, sourceHashes } from './build.mjs';
 import orderRules from './size.cjs';
 const { recommend, fill, withSelection } = orderRules();
 import copy from './copy.json' with { type: 'json' };
@@ -87,6 +88,70 @@ test('the cotton candy example uses the dessert label in each language', () => {
   }
 });
 
+test('flute requires activation, then plays once per photo and cancels passing notes', () => {
+  let now = 1000;
+  const events = new EventTarget();
+  const scheduled = new Map();
+  const starts = [];
+  const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  const connect = target => target;
+  class AudioContext {
+    state = 'running';
+    currentTime = 0;
+    createGain() { return { gain: param, connect }; }
+    createOscillator() {
+      return { frequency: param, connect, start() { starts.push(now); }, stop() {} };
+    }
+  }
+  class Element {
+    closest() { return this; }
+    matches() { return true; }
+    contains(target) { return target === this; }
+  }
+  const window = {
+    AudioContext, matchMedia: () => ({ matches: false }),
+    addEventListener: (type, fn) => events.addEventListener(type, event => fn(event.detail)),
+    requestAnimationFrame: () => 1,
+    setTimeout: (fn, ms) => { scheduled.set(fn, now + ms); return fn; },
+    clearTimeout: fn => scheduled.delete(fn)
+  };
+  const document = {
+    getElementById: () => null, body: { append() {} },
+    createElement: () => ({ style: {}, setAttribute() {}, getContext: () => ({ setTransform() {} }) })
+  };
+  const fire = (type, target, extra) => events.dispatchEvent(new CustomEvent(type, {
+    detail: { target, isTrusted: true, pointerType: 'mouse', button: 0, ...extra }
+  }));
+  const advance = ms => {
+    now += ms;
+    for (const [fn, due] of scheduled) if (due <= now) {
+      scheduled.delete(fn);
+      fn();
+    }
+  };
+  const code = composeCursor(fs.readFileSync(path.join(process.env.CAKE_EXPORT, 'cursor-bloom.js'), 'utf8'));
+  runInNewContext(code, { window, document, Element, Node: Element, performance: { now: () => now } });
+  const a = new Element(), b = new Element();
+  fire('pointermove', a);
+  fire('click', a, { isTrusted: false });
+  assert.equal(starts.length, 0);
+  fire('click', a);
+  advance(100);
+  fire('pointermove', b);
+  advance(300);
+  // Each note starts one tone oscillator and one vibrato oscillator.
+  assert.deepEqual(starts, [1000, 1000, 1400, 1400]);
+  fire('pointermove', a);
+  fire('pointerout', a, { relatedTarget: null });
+  advance(600);
+  fire('pointermove', a, { pointerType: 'touch' });
+  assert.equal(starts.length, 4);
+  fire('pointermove', b);
+  advance(600);
+  fire('pointermove', b);
+  assert.equal(starts.length, 6);
+});
+
 test('export keeps the original links, data documents, controls and motion code', t => {
   const base = process.env.CAKE_EXPORT;
   assert(base, 'Set CAKE_EXPORT to the verified pre-release export');
@@ -94,11 +159,15 @@ test('export keeps the original links, data documents, controls and motion code'
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const out = path.join(temp, 'release');
   const hashes = build(base, out);
-  assert.equal(Object.keys(hashes).length, 5);
-  const js = Object.keys(hashes).find(f => f.endsWith('.js'));
+  assert.equal(Object.keys(hashes).length, 6);
+  const js = Object.keys(hashes).find(f => f.startsWith('_next/') && f.endsWith('.js'));
+  const cursor = Object.keys(hashes).find(f => f.startsWith('cursor-bloom-'));
+  assert.equal(cursor, 'cursor-bloom-' + hashes[cursor].slice(0, 16) + '.js');
   const css = Object.keys(hashes).find(f => f.endsWith('.css'));
-  const old = Object.keys(sourceHashes).find(f => f.endsWith('.js'));
+  const old = Object.keys(sourceHashes).find(f => f.startsWith('_next/') && f.endsWith('.js'));
   const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8');
+  assert.equal(read(out, cursor), composeCursor(read(base, 'cursor-bloom.js')));
+  assert.equal(read(base, 'cursor-bloom.js'), read(import.meta.dirname, '../../public/cursor-bloom.js'));
   for (const [file, hash] of Object.entries(hashes)) {
     assert.equal(createHash('sha256').update(read(out, file)).digest('hex'), hash);
   }
@@ -107,13 +176,18 @@ test('export keeps the original links, data documents, controls and motion code'
     const nextPath = file.endsWith('.txt') ? js.slice('_next/'.length) : '/' + js;
     assert(html.includes(nextPath));
     assert(!html.includes(path.basename(old)));
+    assert(!html.includes('/cursor-bloom.js'));
+    assert.equal(html.split('/' + cursor).length - 1,
+      read(base, file).split('/cursor-bloom.js').length - 1);
     if (file.endsWith('.txt')) {
-      assert.equal(html, read(base, file).replaceAll(path.basename(old), path.basename(js)));
+      assert.equal(html, read(base, file).replaceAll(path.basename(old), path.basename(js))
+        .replaceAll('/cursor-bloom.js', '/' + cursor));
     }
   }
   const before = read(base, 'index.html');
   const after = read(out, 'index.html');
   assert(after.includes(css));
+  assert.equal(after.split('<script src="/' + cursor + '"').length - 1, 1);
   assert(after.includes('PNG·JPG·PDF'));
   assert(after.includes('class="mobile at-store"'));
   assert.equal((after.match(/<a class="at-art"/g) || []).length, 3);
