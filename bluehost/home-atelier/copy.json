@@ -1,0 +1,562 @@
+{
+  "ko": {
+    "nav": [
+      "상품 안내",
+      "제작 사례",
+      "사용법",
+      "기업 주문",
+      "맞춤 문의"
+    ],
+    "label": "맞춤 식용 프린팅",
+    "title": [
+      "사진 한 장으로,",
+      "세상에 하나뿐인 디저트."
+    ],
+    "intro": [
+      "사진이나 로고를 식용 시트에 인쇄해 보내드려요.",
+      "디저트는 직접 준비해 주세요."
+    ],
+    "find": "내 디저트에 맞는 크기 찾기",
+    "blank": "직접 출력용 무지 A4 시트 보기",
+    "types": [
+      "쿠키",
+      "마카롱",
+      "케이크",
+      "커피",
+      "칵테일",
+      "캔디",
+      "솜사탕"
+    ],
+    "photos": [
+      "꽃과 감사 문구를 담은 원형 쿠키 장식",
+      "꽃과 리본을 인쇄한 마카롱",
+      "생일 문구와 과일 띠지를 두른 케이크"
+    ],
+    "finder": "어떤 디저트에 올리시나요?",
+    "type": "디저트 종류",
+    "diameter": "평평한 면의 지름",
+    "quantity": "필요 수량",
+    "measure": "테두리와 굴곡을 빼고 장식을 올릴 수 있는 부분만 재세요.",
+    "custom": "80mm 등 원하는 인쇄 크기나 모양이 따로 있어요",
+    "hints": [
+      "컵 안쪽 지름을 알려 주세요.",
+      "장식을 올릴 면의 크기를 알려 주세요.",
+      "평평한 면의 크기를 알려 주세요.",
+      "솜사탕 모양과 포장 방법을 알려 주세요."
+    ],
+    "empty": "평평한 면의 지름을 입력하면 규격과 세트 수가 나와요.",
+    "invalid": "지름은 0보다 큰 숫자로 소수점 둘째 자리까지 입력해 주세요.",
+    "badCount": "수량은 1 이상의 정수로 입력해 주세요.",
+    "small": "기본 규격보다 작아요. 작은 크기로 제작 가능한지 문의해 주세요.",
+    "ask": "맞춤 규격 문의",
+    "customHelp": "원하는 크기와 커팅 모양을 문의서에 적어 주세요.",
+    "customSize": "크기·모양 별도 제작",
+    "round": "{size}mm 원형",
+    "set": "130mm 원형과 띠지 세트",
+    "packs": "{packs}세트",
+    "margin": "가운데에 놓으면 양쪽에 약 {margin}mm씩 남아요.",
+    "exact": "여백 없이 딱 맞는 크기예요.",
+    "extra": "사용 후 {extra}개가 남아요.",
+    "contents": "{perPack}개씩 {packs}세트 · 총 {total}개",
+    "cake": "한 세트에 윗면 1장과 띠지 3장이 들어 있어요. 옆면 치수도 확인해 주세요.",
+    "shop": "{name} 상품 보기",
+    "compare": "원형 시트 크기 비교",
+    "units": [
+      "원형 35개",
+      "원형 12개",
+      "윗면 1장 + 띠지 3장"
+    ],
+    "scale": "같은 비율로 그린 비교용 그림입니다. 실제 크기는 자로 확인해 주세요.",
+    "guide": "크기별 주문 가이드",
+    "productTitle": "인쇄를 맡길까요, 직접 출력할까요?",
+    "priceLabel": [
+      "개인·기념일",
+      "베이커리·공방",
+      "카페·호텔·기업"
+    ],
+    "short": [
+      "사진이나 로고를 보내주시면 식용 시트에 인쇄해 드려요.",
+      "식용 프린터로 원하는 도안을 직접 출력하는 무지 시트예요.",
+      "행사와 정기 납품에 필요한 수량과 일정을 알려 주세요."
+    ],
+    "print": "A4 맞춤 인쇄 보기",
+    "bulk": "기업·단체 맞춤 제작",
+    "quote": "수량·일정별 견적",
+    "group": "기업 상담 신청",
+    "business": "행사 로고 쿠키부터 호텔 웰컴 디저트까지",
+    "brief": "어떤 디저트에 쓰실지, 수량과 희망 납기를 알려 주세요. 로고 원본은 문의 후 열리는 이메일에 직접 첨부해 주세요.",
+    "service": [
+      "행사·답례품",
+      "카페·호텔",
+      "정기 공급"
+    ],
+    "process": "한 장의 시트가 올라가기까지",
+    "steps": [
+      "사진이나 로고 원본을 준비해 주세요.",
+      "고른 크기에 맞춰 식용 시트에 인쇄해요.",
+      "뒷면 필름에서 시트를 조심히 떼어 내세요.",
+      "준비한 디저트 위에 올려 완성하세요."
+    ],
+    "original": "사용할 때 알아두세요",
+    "collection": "어떤 날을 준비하시나요?",
+    "occasion": [
+      "웨딩",
+      "생일",
+      "기업",
+      "카페",
+      "시즌",
+      "반려동물"
+    ],
+    "example": [
+      "기념일 마카롱",
+      "생일 파티 쿠키",
+      "로고 모양 쿠키",
+      "감사 문구 커피",
+      "겨울 선물 쿠키",
+      "고양이 얼굴 솜사탕"
+    ],
+    "idea": [
+      "두 분의 이름과 날짜를 담아 보세요.",
+      "좋아하는 색과 이름으로 생일상을 꾸며 보세요.",
+      "로고 윤곽에 맞춘 커팅은 도안을 보고 안내해 드려요.",
+      "잔 안쪽 지름에 맞춰 메시지를 준비해 보세요.",
+      "계절을 담은 작은 선물에 안부를 전하세요.",
+      "반려동물을 닮은 그림으로 파티 간식을 꾸며 보세요."
+    ],
+    "similar": "이런 디자인 문의하기",
+    "all": "전체 도안과 모양 쿠키 보기",
+    "wrap": "케이크 옆면 띠지만 보기",
+    "tryExample": "예시 입력 · 쿠키 60mm, 24개",
+    "own": [
+      "원형 커팅",
+      "A4 맞춤 인쇄"
+    ],
+    "printName": "맞춤 프린팅",
+    "flat": "평평한 면 {width}mm",
+    "formCompare": "원형 커팅과 A4 인쇄 비교",
+    "sampleOnly": "같은 도안을 두 가지 형태로 배치한 예시예요. 인쇄 옵션은 상품에서 확인해 주세요.",
+    "onePack": "1세트",
+    "shopMenu": "구매하기",
+    "attachment": "파일은 자동으로 전송되지 않습니다. 열리는 이메일에 PNG·JPG·PDF 원본을 직접 첨부해 주세요."
+  },
+  "en": {
+    "nav": [
+      "Products",
+      "Gallery",
+      "How to use",
+      "Business",
+      "Inquiry"
+    ],
+    "label": "Custom edible printing",
+    "title": [
+      "One photo,",
+      "a one-of-a-kind treat."
+    ],
+    "intro": [
+      "We ship edible sheets printed with your photos or logos.",
+      "You provide the dessert."
+    ],
+    "find": "Find the right size",
+    "blank": "Blank A4 sheets for your edible printer",
+    "types": [
+      "Cookie",
+      "Macaron",
+      "Cake",
+      "Coffee",
+      "Cocktail",
+      "Candy",
+      "Cotton candy"
+    ],
+    "photos": [
+      "Floral thank-you cookie toppers",
+      "Floral and ribbon prints on macarons",
+      "Birthday cake with an edible fruit wrap"
+    ],
+    "finder": "What are you decorating?",
+    "type": "Dessert",
+    "diameter": "Flat diameter",
+    "quantity": "Pieces needed",
+    "measure": "Measure the flat surface only, excluding rims and curves.",
+    "custom": "I need a specific size (e.g. 80 mm) or a custom shape",
+    "hints": [
+      "Tell us the inner cup diameter.",
+      "Check the space available for decoration.",
+      "Measure the flat area of the candy.",
+      "Tell us the shape and packaging."
+    ],
+    "empty": "Enter the flat diameter to see the size and number of packs.",
+    "invalid": "Use a positive diameter with at most two decimal places.",
+    "badCount": "Use a whole number of 1 or more.",
+    "small": "Smaller than the standard size. Ask about a smaller print.",
+    "ask": "Ask about custom sizing",
+    "customHelp": "Tell us your preferred size and cut in the inquiry.",
+    "customSize": "Custom size or shape",
+    "round": "{size} mm circles",
+    "set": "130 mm top & wraps",
+    "packs": "{packs} packs",
+    "margin": "Centered, it leaves about {margin} mm on each side.",
+    "exact": "An exact fit, with no margin.",
+    "extra": "{extra} spare after use.",
+    "contents": "{perPack} per pack × {packs} · {total} total",
+    "cake": "Each pack has one top and three strips. Check the side dimensions too.",
+    "shop": "View {name}",
+    "compare": "Compare round sizes",
+    "units": [
+      "35 circles",
+      "12 circles",
+      "1 top + 3 wraps"
+    ],
+    "scale": "Drawn to the same scale, not actual size. Please use a ruler.",
+    "guide": "Size guide (Korean)",
+    "productTitle": "How would you like to print?",
+    "priceLabel": [
+      "Personal & gifts",
+      "Bakeries & studios",
+      "Hospitality & events"
+    ],
+    "short": [
+      "We print your photos or logos on edible sheets.",
+      "Blank sheets for printing with your own edible printer.",
+      "Tell us your quantities and timing for events or repeat orders."
+    ],
+    "print": "Custom A4 printing",
+    "bulk": "Corporate & group orders",
+    "quote": "Quote on request",
+    "group": "Discuss a project",
+    "business": "From logo cookies to hotel welcome gifts",
+    "brief": "Share the dessert, quantity and requested delivery date. Attach the logo to the email that opens.",
+    "service": [
+      "Event gifts",
+      "Cafés & hotels",
+      "Regular supply"
+    ],
+    "process": "From image to dessert",
+    "steps": [
+      "Prepare your original photo or logo.",
+      "We print it on edible sheets at your chosen size.",
+      "Gently peel the sheet from its backing.",
+      "Place it on the dessert you prepared."
+    ],
+    "original": "Tips for application",
+    "collection": "What’s the occasion?",
+    "occasion": [
+      "Wedding",
+      "Birthday",
+      "Business",
+      "Café",
+      "Seasonal",
+      "Pets"
+    ],
+    "example": [
+      "Anniversary macarons",
+      "Birthday cookies",
+      "Logo cookies",
+      "Thank-you coffee",
+      "Winter cookies",
+      "Cat-face cotton candy"
+    ],
+    "idea": [
+      "Add your names and a date.",
+      "Make the party yours with a name and favorite colors.",
+      "Send your logo for a custom-cut assessment.",
+      "Size the message to the inside of your cup.",
+      "Send a seasonal greeting with a small gift.",
+      "Decorate a party treat with a drawing of your pet."
+    ],
+    "similar": "Ask about this design",
+    "all": "All designs & shaped cookies",
+    "wrap": "Side wraps only",
+    "tryExample": "Try a sample · 24 cookies, 60 mm",
+    "own": [
+      "Round cut",
+      "Custom A4 print"
+    ],
+    "printName": "Custom printing",
+    "flat": "Flat area {width} mm",
+    "formCompare": "Round cut or A4 print?",
+    "sampleOnly": "Two layouts for the same artwork. Check the product for print options.",
+    "onePack": "1 pack",
+    "shopMenu": "Shop",
+    "attachment": "Files are not sent automatically. Attach the original PNG, JPG or PDF to the email that opens."
+  },
+  "ja": {
+    "nav": [
+      "商品案内",
+      "制作例",
+      "使い方",
+      "法人注文",
+      "お問い合わせ"
+    ],
+    "label": "オーダー食用プリント",
+    "title": [
+      "写真一枚で、",
+      "世界にひとつのスイーツ。"
+    ],
+    "intro": [
+      "写真やロゴを食用シートに印刷してお届けします。",
+      "スイーツはご用意ください。"
+    ],
+    "find": "スイーツに合うサイズを探す",
+    "blank": "食用プリンター用の無地A4シート",
+    "types": [
+      "クッキー",
+      "マカロン",
+      "ケーキ",
+      "コーヒー",
+      "カクテル",
+      "キャンディ",
+      "綿あめ"
+    ],
+    "photos": [
+      "花と感謝のメッセージを添えたクッキー",
+      "花とリボンのマカロン",
+      "フルーツ柄の帯を巻いた誕生日ケーキ"
+    ],
+    "finder": "どのスイーツに飾りますか？",
+    "type": "種類",
+    "diameter": "平らな面の直径",
+    "quantity": "必要な個数",
+    "measure": "縁や丸みを除き、飾る部分だけを測ってください。",
+    "custom": "80mmなどの指定サイズ・変形カットを希望",
+    "hints": [
+      "カップの内径をお知らせください。",
+      "飾る面の大きさをご確認ください。",
+      "平らな部分を測ってください。",
+      "形と包装方法をお知らせください。"
+    ],
+    "empty": "直径を入力するとサイズとセット数が分かります。",
+    "invalid": "直径は正の数で小数点以下2桁まで入力してください。",
+    "badCount": "数量は1以上の整数で入力してください。",
+    "small": "標準より小さいため、別サイズをご相談ください。",
+    "ask": "特注サイズの相談",
+    "customHelp": "ご希望の寸法とカット形状をお問い合わせ欄にお書きください。",
+    "customSize": "特注サイズ・形状",
+    "round": "直径{size}mm",
+    "set": "130mm円形と帯のセット",
+    "packs": "{packs}セット",
+    "margin": "中央に置くと左右に約{margin}mmずつ余ります。",
+    "exact": "余白のないサイズです。",
+    "extra": "{extra}枚余ります。",
+    "contents": "{perPack}枚 × {packs}セット・計{total}枚",
+    "cake": "1セットは上面1枚と側面の帯3枚です。側面の寸法もご確認ください。",
+    "shop": "{name}を見る",
+    "compare": "円形のサイズ比較",
+    "units": [
+      "円形35枚",
+      "円形12枚",
+      "上面1枚＋帯3枚"
+    ],
+    "scale": "同じ比率の比較図です。実寸は定規でお確かめください。",
+    "guide": "サイズガイド（韓国語）",
+    "productTitle": "印刷を依頼しますか、ご自身で印刷しますか？",
+    "priceLabel": [
+      "ギフト・記念日",
+      "製菓店・工房",
+      "カフェ・ホテル・法人"
+    ],
+    "short": [
+      "写真やロゴを食用シートに印刷します。",
+      "食用プリンターで印刷する無地シートです。",
+      "イベントや定期納品の数量と日程をご相談ください。"
+    ],
+    "print": "A4印刷を注文",
+    "bulk": "法人・団体注文",
+    "quote": "お見積もり",
+    "group": "法人相談を申し込む",
+    "business": "ロゴクッキーからホテルのおもてなしまで",
+    "brief": "用途、数量、ご希望の納期をお知らせください。ロゴは開いたメールに添付してください。",
+    "service": [
+      "イベント・ギフト",
+      "カフェ・ホテル",
+      "定期供給"
+    ],
+    "process": "写真から仕上げまで",
+    "steps": [
+      "写真やロゴの原稿を用意します。",
+      "選んだ大きさで食用シートに印刷します。",
+      "裏のフィルムから丁寧にはがします。",
+      "スイーツの上にのせて完成です。"
+    ],
+    "original": "使い方のヒント",
+    "collection": "どんな日のスイーツですか？",
+    "occasion": [
+      "ウェディング",
+      "誕生日",
+      "法人",
+      "カフェ",
+      "季節",
+      "ペット"
+    ],
+    "example": [
+      "記念日マカロン",
+      "誕生日のクッキー",
+      "ロゴクッキー",
+      "メッセージコーヒー",
+      "冬のクッキー",
+      "猫の顔の綿あめ"
+    ],
+    "idea": [
+      "お二人のお名前と日付を入れましょう。",
+      "好きな色と名前でお祝いしましょう。",
+      "ロゴの輪郭カットは原稿を見てご案内します。",
+      "カップの内径に合わせてメッセージを。",
+      "季節のご挨拶を小さな贈り物に。",
+      "ペットのイラストでパーティーを飾りましょう。"
+    ],
+    "similar": "このデザインについて相談",
+    "all": "全デザインと型抜きクッキー",
+    "wrap": "側面用の帯のみ",
+    "tryExample": "入力例・60mmのクッキー24枚",
+    "own": [
+      "円形カット",
+      "A4印刷"
+    ],
+    "printName": "オーダープリント",
+    "flat": "平らな面 {width}mm",
+    "formCompare": "円形カットとA4印刷の比較",
+    "sampleOnly": "同じデザインの配置例です。印刷オプションは商品ページでご確認ください。",
+    "onePack": "1セット",
+    "shopMenu": "購入",
+    "attachment": "ファイルは自動送信されません。開いたメールにPNG・JPG・PDFの原稿を添付してください。"
+  },
+  "zh": {
+    "nav": [
+      "商品",
+      "案例",
+      "使用方法",
+      "企业订购",
+      "定制咨询"
+    ],
+    "label": "定制食用打印",
+    "title": [
+      "一张照片，",
+      "独一无二的甜点。"
+    ],
+    "intro": [
+      "我们将照片或标志印在可食用糖纸上寄给您。",
+      "请自备甜点。"
+    ],
+    "find": "选择合适的尺寸",
+    "blank": "自助打印用空白 A4 糖纸",
+    "types": [
+      "曲奇",
+      "马卡龙",
+      "蛋糕",
+      "咖啡",
+      "鸡尾酒",
+      "糖果",
+      "棉花糖"
+    ],
+    "photos": [
+      "花卉致谢曲奇装饰",
+      "印有花朵和丝带的马卡龙",
+      "水果围边生日蛋糕"
+    ],
+    "finder": "您想装饰哪种甜点？",
+    "type": "甜点种类",
+    "diameter": "平面直径",
+    "quantity": "所需个数",
+    "measure": "只测量放置装饰的平面，不包括边缘和弧面。",
+    "custom": "需要指定尺寸（如 80 毫米）或异形裁切",
+    "hints": [
+      "请告知杯口内径。",
+      "请确认装饰面的尺寸。",
+      "请测量平面的尺寸。",
+      "请告知形状和包装方式。"
+    ],
+    "empty": "输入平面直径，即可查看规格和套数。",
+    "invalid": "直径须大于零，最多保留两位小数。",
+    "badCount": "数量请填写大于零的整数。",
+    "small": "小于标准尺寸，请咨询小尺寸定制。",
+    "ask": "咨询定制尺寸",
+    "customHelp": "请在咨询表中填写所需的尺寸和形状。",
+    "customSize": "特殊尺寸或形状",
+    "round": "{size} 毫米圆形",
+    "set": "130 毫米圆形和围边套装",
+    "packs": "{packs} 套",
+    "margin": "居中摆放，两侧各留约 {margin} 毫米。",
+    "exact": "大小正好，无留白。",
+    "extra": "剩余 {extra} 张。",
+    "contents": "每套 {perPack} 张 × {packs} 套 · 共 {total} 张",
+    "cake": "每套含顶部 1 张和围边 3 条，请另行确认侧面尺寸。",
+    "shop": "查看{name}",
+    "compare": "圆形尺寸对比",
+    "units": [
+      "圆形 35 张",
+      "圆形 12 张",
+      "顶部 1 张和围边 3 条"
+    ],
+    "scale": "等比例示意图，请用尺子测量实际尺寸。",
+    "guide": "尺寸指南（韩语）",
+    "productTitle": "需要代印还是自行打印？",
+    "priceLabel": [
+      "个人与纪念日",
+      "烘焙店与工作室",
+      "咖啡店、酒店与企业"
+    ],
+    "short": [
+      "我们将照片或标志印在糖纸上。",
+      "适合使用自有食用打印机打印的空白糖纸。",
+      "欢迎咨询活动用量、交付日期和定期供应。"
+    ],
+    "print": "查看 A4 定制打印",
+    "bulk": "企业与团体定制",
+    "quote": "按需报价",
+    "group": "申请企业咨询",
+    "business": "从活动标志曲奇到酒店迎宾甜点",
+    "brief": "请告知甜点类型、数量和交付日期，并在打开的邮件中附上标志原件。",
+    "service": [
+      "活动伴手礼",
+      "咖啡店与酒店",
+      "定期供应"
+    ],
+    "process": "从照片到甜点",
+    "steps": [
+      "准备好原始照片或标志。",
+      "按所选尺寸印在糖纸上。",
+      "小心地从背膜上揭下糖纸。",
+      "放在准备好的甜点上即可。"
+    ],
+    "original": "使用提示",
+    "collection": "为哪个场合准备？",
+    "occasion": [
+      "婚礼",
+      "生日",
+      "企业",
+      "咖啡店",
+      "节日",
+      "宠物"
+    ],
+    "example": [
+      "纪念日马卡龙",
+      "生日派对曲奇",
+      "标志造型曲奇",
+      "致谢咖啡",
+      "冬季礼品曲奇",
+      "猫咪棉花糖"
+    ],
+    "idea": [
+      "印上姓名和纪念日。",
+      "用名字和喜欢的颜色装饰生日派对。",
+      "请提供图稿以确认标志轮廓裁切。",
+      "根据杯口内径准备寄语。",
+      "用小礼物送上季节问候。",
+      "用宠物插画装饰派对甜点。"
+    ],
+    "similar": "咨询此款设计",
+    "all": "全部图案与造型曲奇",
+    "wrap": "仅查看蛋糕围边",
+    "tryExample": "填入示例 · 60 毫米曲奇 24 块",
+    "own": [
+      "圆形裁切",
+      "A4 定制打印"
+    ],
+    "printName": "定制打印",
+    "flat": "平面 {width} 毫米",
+    "formCompare": "圆形裁切与 A4 打印对比",
+    "sampleOnly": "这是同一图案的两种布局示例，请在商品页面确认打印选项。",
+    "onePack": "1 套",
+    "shopMenu": "购买",
+    "attachment": "文件不会自动发送。请在打开的邮件中手动附上 PNG、JPG 或 PDF 原件。"
+  }
+}
