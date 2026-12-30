@@ -44,7 +44,15 @@ change('return explicit || state.layers[cellIndex % state.layers.length] || null
 change('function getTemplateCells() {','function getTemplateCells() {\n      if(isKit())return kitCells();')
 change('function getTargetSizePx() {','function getTargetSizePx() {\n      if(isKit()){const c=kitCells().find((v,i)=>getCircleLayer(i)===state.layers[state.activeLayerIndex])||kitCells()[0];return {width:mmToPx(c.width+6),height:mmToPx(c.height+6)}}')
 change('if (!layers.length) {','if(isKit()){paintKit(targetContext,guides,preview);} else if (!layers.length) {')
-change('if (guides && state.showSafeArea) {','if (!isKit() && guides && state.showSafeArea) {')
+# Extend the rendered background only. Keep office-only staff proofs unchanged.
+change('if (guides && state.showSafeArea) {','''if (layers.length && isStandardCircleJig() && !location.hash.startsWith('#receipt-staff-')) {
+        extendRoundBackground(targetContext, getTemplateCells(), preview);
+      }
+      if (!isKit() && guides && state.showSafeArea) {''')
+change('fixedSize.textContent = "표준 지그 · 지름과 위치 고정 · 이미지 조정 가능";',
+       '''fixedSize.textContent = location.hash.startsWith('#receipt-staff-')
+            ? "표준 지그 · 지름과 위치 고정 · 이미지 조정 가능"
+            : "재단 위치 고정 · 칼선 밖 배경 최대 " + ROUND_BLEED_MM + "mm";''')
 # Keep the label engine and form in the same versioned private document.
 marks = Path('../cut-arcs.js').read_text() + '\n' + Path('../edge-color.js').read_text()
 change('function renderArtwork(targetCanvas, options = {}) {',

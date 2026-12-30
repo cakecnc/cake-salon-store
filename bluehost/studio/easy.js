@@ -47,7 +47,7 @@
   }
   function spec(k) {
     if (k==='round') return diameters().map(d=>'Ø'+d+'mm').join(' · ');
-    if (fixed(k)) return '지름 '+k.slice(1)+'mm · '+positions(k).length+'개 · 재단 위치 고정';
+    if (fixed(k)) return '지름 '+k.slice(1)+'mm · '+positions(k).length+'개 · 재단 위치 고정 · 바깥 도련 '+ROUND_BLEED_MM+'mm';
     if (k==='mix') return '윗면 130mm · 짧은 띠 1개 · 긴 띠 2개';
     if (k==='strip') return '60 × 275mm · 세로 3줄';
     return '210 × 297mm · 한 장 전체';
@@ -193,6 +193,8 @@
       const angle=(layer.rotation+turn+360)%360;
       return kitLabel(i)+(turn?' · 자동 90°':'')+(state.rotation?' · 최종 '+angle+'°':'');
     }).join(' / ')||'배치할 칸을 아래에서 골라 주세요.':
+      isStandardCircleJig()?'사진 크기를 유지하고 칼선 밖으로 배경을 '+ROUND_BLEED_MM+'mm 늘려요.'+
+        (state.circleDiameterMm===35?' 겹치는 곳은 두 원의 중간까지만 채워요.':''):
       state.template==='circle'?'원 밖은 잘려요. 사진이 닿지 않는 부분은 배경 설정에 따라 채워요.':'';
     for(const b of root.querySelectorAll('[data-cell]')){
       const layer=getCircleLayer(Number(b.dataset.cell));
